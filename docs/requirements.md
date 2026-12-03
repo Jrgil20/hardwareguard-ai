@@ -18,4 +18,4 @@
 
 ## Preguntas de definición
 
-Las respuestas propuestas y los puntos por confirmar están en [decisions.md](./decisions.md).
+Las preguntas de definición se resolverán al elegir la idea del proyecto; ver [README.md](../README.md).
