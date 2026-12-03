@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+env/
+
+# Node
+node_modules/
+dist/
+.pnpm-debug.log*
+
+# Secrets
+.env
+
+# Models and generated data
+*.gguf
+*.safetensors
+data/lance_db/
+workspace/audits/*.json
+workspace/audits/*.jsonl
+workspace/simulations/*
+!workspace/audits/.gitkeep
