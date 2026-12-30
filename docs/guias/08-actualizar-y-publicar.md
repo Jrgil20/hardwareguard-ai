@@ -23,7 +23,7 @@ Para quien mantiene el proyecto. Las pruebas vigilan lo marcado con ✔; el rest
 | La interfaz | La demo ✔ y `docs/img/interfaz.png` |
 | Una guía nueva | El menú de `docs/_config.yml` ✔ |
 | Una decisión de diseño | `DECISIONES.md` |
-| Lo que está probado o pendiente | `STATUS.md` y los avisos de las guías |
+| Lo que está probado o pendiente | `STATUS.md`, los avisos de las guías, `docs/ayudanos-a-probar.md` y `CONTRIBUTING.md` |
 
 ## Publicar una versión
 

@@ -1,4 +1,10 @@
 # HardwareGuard AI
+<!-- contribute-badges:start -->
+
+[![Estrellas en GitHub](https://img.shields.io/github/stars/Jrgil20/hardwareguard-ai?style=social)](https://github.com/Jrgil20/hardwareguard-ai)
+[![Ayuda a probar](https://img.shields.io/badge/ayuda-a%20probar-blue)](https://github.com/Jrgil20/hardwareguard-ai/issues/new?template=prueba.yml)
+
+<!-- contribute-badges:end -->
 
 Asistente open source que revisa circuitos de baja tensión mientras los armas, con tu cámara, una foto o tu agente de código. Señala errores eléctricos y justifica cada hallazgo con una regla y, cuando corresponde, con el datasheet del componente.
 
@@ -126,6 +132,18 @@ El alcance inicial son montajes de baja tensión en protoboard. No debe usarse p
 
 **Documentación adicional:** el proyecto nació como una idea para la NVIDIA DGX Spark. Se conservan la [especificación original](docs/historico/especificacion-dgx-spark.md) y los [requisitos del curso](docs/historico/requisitos-curso.md), pero ya no rigen el desarrollo.
 
+<!-- contribute:start -->
+
+## Colaborar
+
+- **Dale una estrella** si te sirve: ayuda a que otras personas lo encuentren.
+- **[Pruébalo y cuenta cómo te fue](https://github.com/Jrgil20/hardwareguard-ai/issues/new?template=prueba.yml)**, aunque todo haya funcionado.
+
+¿Usas un agente de IA? Dile: «quiero colaborar con Jrgil20/hardwareguard-ai, sigue su CONTRIBUTING.md».
+
+Reglas en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+<!-- contribute:end -->
 ## Licencia
 
 [Apache-2.0](LICENSE): puedes usarlo, modificarlo, integrarlo y venderlo, también en productos cerrados. Al redistribuirlo, conserva la licencia y los avisos, e indica los archivos que cambiaste. La interfaz incluye las tipografías Atkinson Hyperlegible Next y Mono, con licencia [OFL-1.1](src/hardwareguard/web/static/fonts/OFL-next.txt).

@@ -99,6 +99,6 @@ figcaption { margin-top: 8px; }
   .contents { display: block; position: sticky; top: 60px; align-self: start; padding: 24px 0; max-height: calc(100dvh - 60px); overflow-y: auto; }
 }
 @media (max-width: 480px) {
-  header { padding: 0 16px; } header nav { gap: 16px; } .layout { padding: 0 16px; } main { padding-top: 28px; }
+  header { flex-wrap: wrap; gap: 0 16px; padding: 0 16px; } header nav { gap: 20px; } :root { scroll-padding-top: 104px; } .layout { padding: 0 16px; } main { padding-top: 28px; }
   .command pre { padding: 52px 14px 14px; }
 }

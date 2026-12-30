@@ -29,6 +29,7 @@ menu:
       - { archivo: guias/01-circuito-e-informe.md, nombre: Circuito en JSON e informe }
   - titulo: Contribuir
     paginas:
+      - { archivo: ayudanos-a-probar.md, nombre: Ayúdanos a probar }
       - { archivo: guias/02-agregar-una-regla.md, nombre: Añadir una regla }
       - { archivo: guias/03-agregar-un-componente.md, nombre: Añadir un componente }
       - { archivo: guias/08-actualizar-y-publicar.md, nombre: Actualizar y publicar }
