@@ -383,6 +383,14 @@ El autor propuso probar con su proyecto [watchdog-cadena-frio](https://github.co
 - **HG004 avisa de las tierras sin unir.** Al quitar las dudas falsas del transistor, un montaje sin tierra común habría salido sin fallas.
 - **Los límites del ESP32-S3** vienen del datasheet v1.8 de ESP32-S3-WROOM-1. IO35 a IO37, IO47 e IO48 quedan fuera porque dependen de la variante.
 
+### D37 — Un relé sin diodo no puede salir sin fallas
+
+El autor lo pidió antes de publicar la 0.2.0.
+
+- **La bobina y el diodo son tipos propios.** Sin ellos, el programa no distingue un relé de un pulsador.
+- **Es falla solo en el caso claro:** bobina entre una fuente y el colector de un NPN, sin nada más en el colector. Otra pieza podría ser una protección distinta, como un varistor, y deja el resultado no concluyente.
+- **Una pieza `other` activada por un NPN deja el resultado no concluyente,** porque podría ser una bobina sin declarar. A cambio, una carga que no lo sea, como una tira de LED, tampoco sale sin fallas.
+
 ## Pendiente de medir
 
 Queda aplazado hasta que se conecte una API o una cámara real:

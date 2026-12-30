@@ -70,24 +70,47 @@ def button(name: str = "S1") -> Component:
     )
 
 
-def relay_driver(emitter: str) -> Circuit:
-    """Salida de 3,3 V que activa con un NPN una bobina alimentada a 5 V."""
+def coil(name: str) -> Component:
+    return Component(name, ComponentKind.COIL, button(name).pins)
+
+
+def diode(name: str = "D9") -> Component:
+    pins = (Pin(f"{name}.A", PinRole.ANODE), Pin(f"{name}.K", PinRole.CATHODE))
+    return Component(name, ComponentKind.DIODE, pins)
+
+
+def relay_driver(
+    emitter: str = "PS1.GND",
+    *,
+    coil: ComponentKind = ComponentKind.COIL,
+    cathode: str | None = None,
+    extra: bool = False,
+) -> Circuit:
+    """Salida de 3,3 V que activa con un NPN una bobina alimentada a 5 V.
+
+    ``cathode`` coloca un diodo en paralelo con el cátodo unido a ese pin.
+    """
     pins = tuple(Pin(f"Q1.{name}", PinRole.PASSIVE) for name in "BCE")
-    return circuit(
+    parts = [
         supply(),
         gpio("U1", PinMode.OUTPUT, volts=3.3, maximum=3.6),
         resistor("R1"),
         resistor("R9"),
-        button("K1"),
+        Component("K1", coil, button("K1").pins),
         Component("Q1", ComponentKind.NPN, pins),
-        nets=[
-            ["U1.IO", "R1.1"],
-            ["R1.2", "Q1.B"],
-            ["PS1.POS", "K1.1"],
-            ["K1.2", "Q1.C"],
-            ["Q1.E", emitter],
-        ],
-    )
+    ]
+    positive, collector = ["PS1.POS", "K1.1"], ["K1.2", "Q1.C"]
+    if cathode is not None:
+        parts.append(diode())
+        up = cathode == "PS1.POS"
+        positive.append("D9.K" if up else "D9.A")
+        collector.append("D9.A" if up else "D9.K")
+    if extra:
+        parts.append(button("X1"))
+        positive.append("X1.1")
+        collector.append("X1.2")
+    nets = [["U1.IO", "R1.1"], ["R1.2", "Q1.B"], positive, collector, ["Q1.E", emitter]]
+    return circuit(*parts, nets=nets)
 
 
 def circuit(*components: Component, nets: list[list[str]]) -> Circuit:
@@ -207,8 +230,54 @@ CASES = {
         ),
         {("HG002", UNSURE)},
     ),
-    "relé con transistor npn": (relay_driver("PS1.GND"), set()),
-    "npn con el emisor sin tierra": (relay_driver("R9.1"), {("HG002", UNSURE)}),
+    "relé con transistor y diodo": (relay_driver(cathode="PS1.POS"), set()),
+    "relé sin diodo": (relay_driver(), {("HG005", FAULT)}),
+    "relé con el diodo al revés": (relay_driver(cathode="Q1.C"), {("HG005", FAULT)}),
+    "relé sin diodo declarado como otro": (
+        relay_driver(coil=ComponentKind.OTHER),
+        {("HG005", UNSURE)},
+    ),
+    "relé declarado como otro con diodo": (
+        relay_driver(coil=ComponentKind.OTHER, cathode="PS1.POS"),
+        set(),
+    ),
+    "relé sin diodo con otra pieza en el colector": (
+        relay_driver(extra=True),
+        {("HG005", UNSURE)},
+    ),
+    "npn con el emisor sin tierra": (
+        relay_driver("R9.1", cathode="PS1.POS"),
+        {("HG002", UNSURE)},
+    ),
+    "bobina con pulsador y sin diodo": (
+        circuit(
+            supply(),
+            coil("K1"),
+            button(),
+            nets=[["PS1.POS", "K1.1"], ["K1.2", "S1.1"], ["S1.2", "PS1.GND"]],
+        ),
+        {("HG005", UNSURE)},
+    ),
+    "bobina fija entre 5 V y tierra": (
+        circuit(supply(), coil("K1"), nets=[["PS1.POS", "K1.1"], ["K1.2", "PS1.GND"]]),
+        {("HG005", UNSURE)},
+    ),
+    "diodo de bobina sin polaridad conocida": (
+        circuit(
+            supply(),
+            coil("K1"),
+            diode(),
+            button(),
+            button("S2"),
+            nets=[
+                ["PS1.POS", "S1.1"],
+                ["S1.2", "K1.1", "D9.K"],
+                ["K1.2", "D9.A", "S2.1"],
+                ["S2.2", "PS1.GND"],
+            ],
+        ),
+        {("HG005", UNSURE)},
+    ),
     "tierras sin unir": (
         circuit(
             supply(),

@@ -69,6 +69,8 @@ INVALID = {
     "ohmios en un led": _set(["components", 2, "resistance_ohm"], 10),
     "led sin cátodo": _set(["components", 2, "pins", 1, "role"], "anode"),
     "resistencia con un pin": _set(["components", 1, "pins"], [{"id": "1", "role": "passive"}]),
+    "diodo sin cátodo": _set(["components", 1, "kind"], "diode"),
+    "bobina con ánodo": _set(["components", 2, "kind"], "coil"),
     "npn sin emisor": _set(
         ["components", 1],
         {"id": "R1", "kind": "npn", "pins": [{"id": i, "role": "passive"} for i in "12"]},

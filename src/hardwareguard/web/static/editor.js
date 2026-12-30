@@ -35,7 +35,7 @@ function pinRow(component, pin) {
   const nets = { "": "Sin conectar", ...Object.fromEntries(circuit().nets.map((net) => [net.id, net.id])), "+": "Red nueva" };
   const row = el("div", { className: "pin" }, el("strong", { textContent: pin.id }));
   row.append(field("Red", keyed(select(nets, netOf(ref)?.id ?? "", (value) => connect(ref, value)), `${ref}:net`)));
-  if (!["resistor", "led", "npn"].includes(component.kind)) {
+  if (!["resistor", "led", "npn", "diode", "coil"].includes(component.kind)) {
     row.append(field("Función", keyed(select(ROLES, pin.role, (value) => {
       pin.role = value;
       if (value !== "gpio") delete pin.mode;

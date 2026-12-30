@@ -4,14 +4,16 @@ const circuits = { manual: structuredClone(EMPTY), camera: structuredClone(EMPTY
 const listeners = [];
 let view = "manual";
 
-export const KINDS = { supply: "Fuente", resistor: "Resistencia", led: "LED", microcontroller: "Microcontrolador", npn: "Transistor NPN", other: "Otro" };
-const PREFIX = { supply: "PS", resistor: "R", led: "D", microcontroller: "U", npn: "Q", other: "X" };
+export const KINDS = { supply: "Fuente", resistor: "Resistencia", led: "LED", microcontroller: "Microcontrolador", npn: "Transistor NPN", diode: "Diodo", coil: "Bobina", other: "Otro" };
+const PREFIX = { supply: "PS", resistor: "R", led: "D", microcontroller: "U", npn: "Q", diode: "D", coil: "K", other: "X" };
 const NEW_PINS = {
   supply: [{ id: "POS", role: "source", voltage_v: 5 }, { id: "GND", role: "ground" }],
   resistor: [{ id: "1", role: "passive" }, { id: "2", role: "passive" }],
   led: [{ id: "A", role: "anode" }, { id: "K", role: "cathode" }],
   microcontroller: [{ id: "GND", role: "ground" }],
   npn: ["B", "C", "E"].map((id) => ({ id, role: "passive" })),
+  diode: [{ id: "A", role: "anode" }, { id: "K", role: "cathode" }],
+  coil: [{ id: "1", role: "passive" }, { id: "2", role: "passive" }],
   other: [{ id: "1", role: "unknown" }],
 };
 

@@ -1,4 +1,4 @@
-"""Reglas eléctricas HG001 a HG004."""
+"""Reglas eléctricas HG001 a HG005."""
 
 from __future__ import annotations
 
@@ -352,6 +352,166 @@ def check_common_ground(circuit: Circuit) -> Iterator[Finding]:
             _nets_of(circuit, pins),
             missing=[f"unión entre {firsts[0]} y {other}" for other in firsts[1:]],
         )
+
+
+def check_coil_without_diode(circuit: Circuit) -> Iterator[Finding]:
+    """HG005: bobina sin un diodo que absorba el pico de tensión al apagarla."""
+    coil_nets: set[str] = set()
+    for coil in circuit.components:
+        if coil.kind is not ComponentKind.COIL:
+            continue
+        first, second = (circuit.net_of(pin.ref) for pin in coil.pins)
+        if first is None or second is None or first == second:
+            continue
+        coil_nets |= {first, second}
+        yield from _check_coil(circuit, coil, first, second)
+    yield from _possible_coils(circuit, coil_nets)
+
+
+def _check_coil(circuit: Circuit, coil: Component, first: str, second: str) -> Iterator[Finding]:
+    nets = [first, second]
+    positive = _positive_side(circuit, first, second)
+    diodes = [
+        (part, _net_of_role(circuit, part, PinRole.CATHODE))
+        for part in circuit.components
+        if part.kind is ComponentKind.DIODE
+        and {circuit.net_of(pin.ref) for pin in part.pins} == {first, second}
+    ]
+    if diodes and positive is None:
+        yield _finding(
+            "HG005",
+            Outcome.INCONCLUSIVE,
+            Severity.HIGH,
+            f"No se puede saber si el diodo de la bobina {coil.id} está bien orientado.",
+            [*coil.pins, *(pin for part, _ in diodes for pin in part.pins)],
+            nets,
+            missing=[f"lado positivo de {coil.id}"],
+        )
+        return
+    if reversed_diodes := [part for part, cathode in diodes if cathode != positive]:
+        yield _finding(
+            "HG005",
+            Outcome.FAULT,
+            Severity.HIGH,
+            f"El diodo de la bobina {coil.id} está al revés: conduce al encenderla.",
+            [*coil.pins, *(pin for part in reversed_diodes for pin in part.pins)],
+            nets,
+        )
+        return
+    if diodes:
+        return
+
+    switched = second if positive == first else first
+    if positive is not None and _is_npn_load(circuit, coil, positive, switched):
+        yield _finding(
+            "HG005",
+            Outcome.FAULT,
+            Severity.HIGH,
+            f"La bobina {coil.id} no tiene diodo de protección.",
+            [*coil.pins, *circuit.pins_in(switched)],
+            nets,
+        )
+        return
+    yield _finding(
+        "HG005",
+        Outcome.INCONCLUSIVE,
+        Severity.HIGH,
+        f"La bobina {coil.id} no tiene un diodo en paralelo. "
+        "No se puede saber si lleva otra protección.",
+        coil.pins,
+        nets,
+        missing=[f"protección de {coil.id}"],
+    )
+
+
+def _possible_coils(circuit: Circuit, coil_nets: set[str]) -> Iterator[Finding]:
+    """Piezas sin identificar que activa un NPN: podrían ser una bobina."""
+    for transistor in circuit.components:
+        if transistor.kind is not ComponentKind.NPN:
+            continue
+        collector = next(p for p in transistor.pins if p.ref.endswith(".C"))
+        net = circuit.net_of(collector.ref)
+        if net is None or net in coil_nets or _is_clamped(circuit, net):
+            continue
+        loads = [part for part in circuit.components if _may_be_coil(circuit, part, net)]
+        if loads:
+            names = ", ".join(part.id for part in loads)
+            yield _finding(
+                "HG005",
+                Outcome.INCONCLUSIVE,
+                Severity.HIGH,
+                f"{transistor.id} activa piezas sin identificar: {names}. "
+                "Si alguna es una bobina, necesita un diodo de protección.",
+                [collector, *(pin for part in loads for pin in part.pins)],
+                [net],
+                missing=[f"tipo de componente de {part.id}" for part in loads],
+            )
+
+
+def _positive_side(circuit: Circuit, first: str, second: str) -> str | None:
+    def has(net: str, role: PinRole) -> bool:
+        return any(pin.role is role for pin in circuit.pins_in(net))
+
+    sides = {
+        net
+        for net, other in ((first, second), (second, first))
+        if (has(net, PinRole.SOURCE) and not has(other, PinRole.SOURCE))
+        or (has(other, PinRole.GROUND) and not has(net, PinRole.GROUND))
+    }
+    return sides.pop() if len(sides) == 1 else None
+
+
+def _net_of_role(circuit: Circuit, part: Component, role: PinRole) -> str | None:
+    return next(circuit.net_of(pin.ref) for pin in part.pins if pin.role is role)
+
+
+def _is_npn_load(circuit: Circuit, coil: Component, positive: str, switched: str) -> bool:
+    """La bobina va de una fuente al colector de un NPN, y nada más toca el colector."""
+    if not any(p.role is PinRole.SOURCE for p in circuit.pins_in(positive)):
+        return False
+    own = {pin.ref for pin in coil.pins}
+    others = [pin for pin in circuit.pins_in(switched) if pin.ref not in own]
+    transistors = {
+        f"{part.id}.C": part for part in circuit.components if part.kind is ComponentKind.NPN
+    }
+    if not others or any(pin.ref not in transistors for pin in others):
+        return False
+    return any(_switches_to_ground(circuit, transistors[pin.ref]) for pin in others)
+
+
+def _switches_to_ground(circuit: Circuit, transistor: Component) -> bool:
+    pins = {pin.ref.rpartition(".")[2]: pin for pin in transistor.pins}
+    emitter = circuit.net_of(pins["E"].ref)
+    return (
+        _is_joined(circuit, pins["B"])
+        and emitter is not None
+        and any(pin.role is PinRole.GROUND for pin in circuit.pins_in(emitter))
+    )
+
+
+def _is_clamped(circuit: Circuit, net: str) -> bool:
+    """Un diodo lleva el pico de esta red hacia una fuente."""
+    for part in circuit.components:
+        if part.kind is ComponentKind.DIODE:
+            cathode = _net_of_role(circuit, part, PinRole.CATHODE)
+            if (
+                _net_of_role(circuit, part, PinRole.ANODE) == net
+                and cathode is not None
+                and any(pin.role is PinRole.SOURCE for pin in circuit.pins_in(cathode))
+            ):
+                return True
+    return False
+
+
+def _may_be_coil(circuit: Circuit, part: Component, net: str) -> bool:
+    if part.kind is not ComponentKind.OTHER:
+        return False
+    nets = {
+        circuit.net_of(pin.ref)
+        for pin in part.pins
+        if pin.role in {PinRole.PASSIVE, PinRole.UNKNOWN}
+    }
+    return net in nets and len(nets - {None}) > 1
 
 
 def _is_joined(circuit: Circuit, pin: Pin) -> bool:

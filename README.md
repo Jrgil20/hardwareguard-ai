@@ -62,10 +62,11 @@ También hay `demo` (simulación en la terminal), `cameras` (busca cámaras y mi
 
 ## Qué hace
 
-- **Detecta tres errores:**
+- **Detecta cuatro errores:**
   - cortocircuito entre alimentaciones o entre alimentación y tierra;
   - tensión superior a la que admite un pin, como 5 V en un ESP32;
-  - LED conectado sin resistencia limitadora.
+  - LED conectado sin resistencia limitadora;
+  - relé o motor sin diodo de protección, o con el diodo al revés.
 - **Avisa si faltan tierras por unir**, porque sin tierra común no se pueden comparar tensiones.
 - **Cita el datasheet** para los límites del ESP32-WROOM-32, el ESP32-S3-WROOM-1, el ATmega2560 y el ATmega328P.
 - **Responde** falla, sin fallas detectadas o no concluyente. Si falta un dato, no lo inventa.

@@ -27,12 +27,12 @@ Las pruebas de orden se aplican solas a cada caso.
 
 ```python
 def check_mi_regla(circuit: Circuit) -> Iterator[Finding]:
-    """HG005: qué detecta."""
+    """HG006: qué detecta."""
     for net in circuit.nets:
         pins = circuit.pins_in(net.id)
         ...
         yield _finding(
-            "HG005",
+            "HG006",
             Outcome.FAULT,
             Severity.CRITICAL,
             "Explicación breve para la persona.",

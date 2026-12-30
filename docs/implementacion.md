@@ -141,6 +141,12 @@ Una resistencia en serie evita esta falla, pero la regla no comprueba todavía s
 - **No concluyente:** dos o más componentes con conexiones tienen su tierra en redes distintas o sin conectar.
 - **Gravedad:** alta.
 
+### HG005 — Bobina sin diodo de protección
+
+- **Falla:** una bobina va de una fuente al colector de un NPN con el emisor a tierra, y nada más toca el colector; o su diodo está al revés.
+- **No concluyente:** la bobina no tiene diodo en paralelo, pero hay otra pieza que podría protegerla o no se sabe qué la controla. También si un NPN activa una pieza `other`, que podría ser una bobina.
+- **Gravedad:** alta.
+
 ### Veredicto
 
 1. Si una regla encuentra una falla: **falla**.
@@ -161,7 +167,7 @@ Primer lote: ESP32-WROOM-32 (v3.8) y ATmega2560 (DS40002211A), con valores tomad
 
 - [x] Paquete, archivo de bloqueo, pytest, Ruff e integración continua.
 - [x] Contrato del circuito y conversión al dominio.
-- [x] HG001, HG002 y HG003. Después se añadió HG004.
+- [x] HG001, HG002 y HG003. Después se añadieron HG004 y HG005.
 - [x] Comando `hardwareguard check circuito.json`, con salida legible y JSON.
 - [x] Circuitos de prueba.
 

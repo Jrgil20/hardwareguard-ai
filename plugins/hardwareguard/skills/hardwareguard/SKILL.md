@@ -61,9 +61,10 @@ Códigos de salida: 0 sin fallas detectadas, 1 falla, 2 entrada no válida, 3 no
 }
 ```
 
-- `kind`: `supply`, `resistor`, `led`, `microcontroller`, `npn` u `other`.
+- `kind`: `supply`, `resistor`, `led`, `microcontroller`, `npn`, `diode`, `coil` u `other`.
 - `npn` lleva los pines `B`, `C` y `E`, todos `passive`. Un PNP o un MOSFET va como `other`.
-- Un relé son dos componentes `other`: la bobina y los contactos. Avisa de que no se comprueba su diodo de protección.
+- Un relé son dos componentes: la bobina (`coil`, dos pines `passive`) y los contactos (`other`). Un motor o un solenoide también es `coil`.
+- `diode` lleva un pin `anode` y otro `cathode`. Declara el diodo de protección solo si lo ves o la persona lo confirma.
 - `role`: `source`, `ground`, `gpio`, `input`, `passive`, `anode`, `cathode` o `unknown`.
 - `voltage_v` es obligatorio en `source` y opcional en `gpio`. `mode` (`input`, `output` o `unknown`) solo va en `gpio`.
 - `resistance_ohm` solo va en resistencias.

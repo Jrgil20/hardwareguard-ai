@@ -32,7 +32,7 @@ Todos los pines unidos por cables o por la misma fila de la protoboard forman **
 {"id": "SENAL", "pins": ["U1.PE4", "U2.IO4"]}
 ```
 
-Un transistor NPN usa `"kind": "npn"` y los pines `B`, `C` y `E`, todos `passive`. Un relé son dos componentes `other`: la bobina y los contactos.
+Un transistor NPN usa `"kind": "npn"` y los pines `B`, `C` y `E`, todos `passive`. Un relé son dos componentes: la bobina (`coil`, dos pines `passive`) y los contactos (`other`). Un motor también es `coil`. Un diodo (`diode`) lleva un pin `anode` y otro `cathode`.
 
 Incluye la alimentación y la tierra de cada chip. Sin la alimentación, el catálogo no puede calcular límites como «VCC + 0,5 V».
 
@@ -52,6 +52,7 @@ Añade `"mode": "input"` o `"mode": "output"` según tu programa, y `voltage_v` 
 
 ## Problemas frecuentes
 
+- **«Activa piezas sin identificar»:** si la pieza es un relé o un motor, decláralo como `coil` y añade su diodo. Si no es una bobina, el resultado seguirá no concluyente: esta versión no tiene cómo indicarlo.
 - **«Hay tierras sin unir»:** pon en una misma red el GND de todas las placas y fuentes que comparten señales.
 - **Un sensor con módulo:** si trae una resistencia de *pull-up*, añádela como componente. Hacia 5 V puede dañar un pin de 3,3 V.
 - **«el pin aparece más de una vez en las redes»:** une esas redes en una sola.

@@ -13,6 +13,7 @@ Nada todavía.
 - Transistor NPN como componente. El módulo de relé de Wokwi separa la bobina de los contactos.
 - Una entrada con resistencia hacia una tensión excesiva ahora es falla; antes era no concluyente.
 - Regla nueva, HG004: avisa si hay tierras sin unir. Algunos circuitos que salían sin fallas ahora salen no concluyentes.
+- Regla nueva, HG005: relé o motor sin diodo de protección, o con el diodo al revés. Añade los componentes diodo y bobina.
 - Documentación en [GitHub Pages](https://jrgil20.github.io/hardwareguard-ai/).
 - La guía para agentes explica qué hacer si falla la descarga en Claude Code.
 

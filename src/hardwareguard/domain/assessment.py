@@ -5,6 +5,7 @@ from __future__ import annotations
 from .circuit import Circuit, PinRole
 from .findings import Assessment, Finding, Outcome, Verdict
 from .rules import (
+    check_coil_without_diode,
     check_common_ground,
     check_led_without_limiter,
     check_pin_overvoltage,
@@ -16,14 +17,15 @@ _RULES = (
     ("HG002", check_pin_overvoltage),
     ("HG003", check_led_without_limiter),
     ("HG004", check_common_ground),
+    ("HG005", check_coil_without_diode),
 )
 _LIMITATIONS = (
     "HG001 solo detecta uniones directas; no calcula la corriente que pasa por los componentes.",
     "HG002 no calcula la tensión de un divisor resistivo ni la que llega por otros componentes.",
     "HG003 no comprueba si el valor de la resistencia es adecuado ni si el LED está invertido.",
     "HG004 no comprueba si dos tierras deben estar aisladas.",
-    "No comprueba si un relé o un motor lleva diodo de protección ni si un transistor "
-    "soporta la corriente.",
+    "HG005 solo reconoce una bobina si se declara como tal o si la activa un transistor NPN; no "
+    "comprueba si el diodo es adecuado ni si el transistor soporta la corriente.",
 )
 
 
