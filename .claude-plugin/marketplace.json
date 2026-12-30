@@ -1,0 +1,12 @@
+{
+  "name": "hardwareguard",
+  "owner": { "name": "Jesus Gil", "url": "https://github.com/Jrgil20" },
+  "description": "Revisión de circuitos de baja tensión con reglas verificables",
+  "plugins": [
+    {
+      "name": "hardwareguard",
+      "source": "./plugins/hardwareguard",
+      "description": "Revisa circuitos de baja tensión antes de conectarlos, con reglas verificables"
+    }
+  ]
+}

@@ -10,6 +10,8 @@ dependencies = ["pydantic>=2.11,<3"]
 
 [project.optional-dependencies]
 camera = ["numpy>=2", "opencv-python-headless>=4.11"]
+all = ["hardwareguard[camera,mcp,web]"]
+mcp = ["mcp>=2.4,<3"]
 web = ["starlette>=0.46", "uvicorn>=0.34"]
 
 [project.scripts]
@@ -40,6 +42,8 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/unit/test_camera.py" = ["E402"]
+"tests/unit/test_live_camera.py" = ["E402"]
+"tests/unit/test_mcp.py" = ["E402"]
 "tests/unit/test_session.py" = ["E402"]
 "tests/unit/test_web.py" = ["E402"]
 "tests/unit/test_web_session.py" = ["E402"]

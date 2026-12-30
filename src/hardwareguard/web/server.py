@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import tempfile
+import threading
+import webbrowser
 from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -17,6 +19,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from hardwareguard.adapters.settings import SettingsError, SettingsStore
 from hardwareguard.application.profiles import AssistanceLevel, present
 from hardwareguard.application.review import review_circuit
 from hardwareguard.catalog import load_catalog
@@ -25,8 +28,10 @@ from hardwareguard.contracts.report import PresentationOutput
 
 if TYPE_CHECKING:
     from hardwareguard.web.session import SessionPanel
+    from hardwareguard.web.settings import SettingsPanel
 
 HOST = "127.0.0.1"
+_MAX_PHOTO_BYTES = 30_000_000
 _STATIC = Path(__file__).parent / "static"
 _EXAMPLES = {
     "mega_a_esp32": "Salida de 5 V hacia un ESP32",
@@ -37,10 +42,12 @@ _EXAMPLES = {
 _HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
-        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        "connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
+        "frame-ancestors 'none'"
     ),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-origin",
     "Cache-Control": "no-store",
 }
 
@@ -85,11 +92,11 @@ class BodyTooLargeError(Exception):
     pass
 
 
-async def read_body(request: Request) -> bytes:
+async def read_body(request: Request, limit: int = MAX_INPUT_BYTES) -> bytes:
     body = bytearray()
     async for chunk in request.stream():
         body += chunk
-        if len(body) > MAX_INPUT_BYTES:
+        if len(body) > limit:
             raise BodyTooLargeError
     return bytes(body)
 
@@ -150,15 +157,22 @@ def session_routes(panel: SessionPanel) -> list[Route]:
         except SessionError as reason:
             return error(str(reason), 409)
 
+    async def estimate(request: Request) -> Response:
+        try:
+            return JSONResponse(panel.estimate())
+        except SettingsError as reason:
+            return error(str(reason), 409)
+
     async def action(request: Request) -> Response:
         name = request.path_params["action"]
         if name not in panel.actions:
             return error("acción desconocida", 404)
         try:
             # El OCR tarda: en otro hilo no bloquea el resto de la página.
-            return JSONResponse(
-                await run_in_threadpool(panel.handle, name, await read_body(request))
+            body = await read_body(
+                request, _MAX_PHOTO_BYTES if name == "start" else MAX_INPUT_BYTES
             )
+            return JSONResponse(await run_in_threadpool(panel.handle, name, body))
         except BodyTooLargeError:
             return error("la petición es demasiado grande", 413)
         except SessionError as reason:
@@ -166,11 +180,39 @@ def session_routes(panel: SessionPanel) -> list[Route]:
 
     return [
         Route("/api/session/frame", frame),
+        Route("/api/session/estimate", estimate),
         Route("/api/session/{action}", action, methods=["POST"]),
     ]
 
 
-def create_app(port: int, panel: SessionPanel | None = None) -> ASGIApp:
+def settings_routes(panel: SettingsPanel) -> list[Route]:
+    async def read(request: Request) -> Response:
+        try:
+            return JSONResponse(panel.read())
+        except SettingsError as reason:
+            return error(str(reason), 409)
+
+    async def action(request: Request) -> Response:
+        name = request.path_params["action"]
+        if name not in panel.actions:
+            return error("acción desconocida", 404)
+        try:
+            body = await read_body(request)
+            return JSONResponse(await run_in_threadpool(panel.handle, name, body))
+        except BodyTooLargeError:
+            return error("la petición es demasiado grande", 413)
+        except SettingsError as reason:
+            return error(str(reason), 422)
+
+    return [
+        Route("/api/settings", read),
+        Route("/api/settings/{action}", action, methods=["POST"]),
+    ]
+
+
+def create_app(
+    port: int, panel: SessionPanel | None = None, settings: SettingsPanel | None = None
+) -> ASGIApp:
     """Sin ``panel`` no hay sesión de cámara, pero la revisión manual funciona."""
     app = Starlette(
         routes=[
@@ -179,20 +221,34 @@ def create_app(port: int, panel: SessionPanel | None = None) -> ASGIApp:
             Route("/api/examples", examples),
             Route("/api/review", review, methods=["POST"]),
             *(session_routes(panel) if panel else []),
+            *(settings_routes(settings) if settings else []),
             Mount("/static", StaticFiles(directory=_STATIC)),
         ]
     )
     return LocalOnlyMiddleware(app, port)
 
 
-def serve(port: int) -> None:
-    print(f"HardwareGuard: http://{HOST}:{port}  (Ctrl+C para salir)")
+def serve(port: int, open_browser: bool = False) -> None:
+    from hardwareguard.web.settings import SettingsPanel
+
+    url = f"http://{HOST}:{port}"
+    print(f"HardwareGuard: {url}  (Ctrl+C para salir)")
+    store = SettingsStore()
+    if open_browser:
+        timer = threading.Timer(1, webbrowser.open, [url])
+        timer.daemon = True
+        timer.start()
     with tempfile.TemporaryDirectory(prefix="hardwareguard-") as folder:
         try:
             from hardwareguard.web.session import SessionPanel
 
-            panel = SessionPanel(Path(folder))
+            panel = SessionPanel(Path(folder), store)
         except ModuleNotFoundError as missing:
             print(f"Sin sesión de cámara: falta {missing.name} (uv sync --all-extras)")
             panel = None
-        uvicorn.run(create_app(port, panel), host=HOST, port=port, log_level="warning")
+        try:
+            app = create_app(port, panel, SettingsPanel(store))
+            uvicorn.run(app, host=HOST, port=port, log_level="warning")
+        finally:
+            if panel is not None:
+                panel.close()

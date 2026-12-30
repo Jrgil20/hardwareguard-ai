@@ -1,4 +1,4 @@
-"""Sesión de cámara simulada para la interfaz web."""
+"""Sesión de la interfaz web: simulación, foto o cámara."""
 
 from __future__ import annotations
 
@@ -7,14 +7,26 @@ import json
 import threading
 from collections.abc import Callable
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
 import cv2
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from hardwareguard.adapters.demo import simulated_session
+from hardwareguard.adapters.camera import CameraError
+from hardwareguard.adapters.feeds import ImageFeed, PhotoFeed
+from hardwareguard.adapters.live_camera import CameraFeed, image_problems, list_cameras
+from hardwareguard.adapters.openai_vision import OpenAiVisionProvider
 from hardwareguard.adapters.sanitizer import TextReader
-from hardwareguard.adapters.simulation import SimulatedBench
+from hardwareguard.adapters.sessions import (
+    SIMULATED_LEDGER,
+    month_spending,
+    open_session,
+    simulated_session,
+)
+from hardwareguard.adapters.settings import SettingsError, SettingsStore
+from hardwareguard.adapters.simulation import SimulatedVisionProvider
 from hardwareguard.application.budget import BudgetLimits, BudgetUnit, Cost
 from hardwareguard.application.proposal import compare, confirm
 from hardwareguard.application.session import ConsumptionMode, ReviewSession, SessionStatus
@@ -34,7 +46,7 @@ class _Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class Settings(_Body):
+class SessionSettings(_Body):
     mode: ConsumptionMode
     unit: BudgetUnit
     session_limit: _Limit
@@ -42,6 +54,15 @@ class Settings(_Body):
 
     def limits(self) -> BudgetLimits:
         return BudgetLimits(self.unit, self.session_limit, self.month_limit)
+
+
+class Start(SessionSettings):
+    source: Literal["simulated", "photo", "camera"] = "simulated"
+    camera: Annotated[int, Field(ge=0, le=99)] = 0
+    address: Annotated[str, Field(max_length=500)] = ""
+    """Cámara de red. No se guarda: puede llevar contraseña."""
+    rotation: Literal[0, 90, 180, 270] = 0
+    photo: str | None = None
 
 
 class Step(_Body):
@@ -80,11 +101,16 @@ class Confirm(Circuits):
 class SessionPanel:
     """Una sola sesión a la vez: el servidor es de una persona en su equipo."""
 
-    def __init__(self, folder: Path, reader: TextReader | None = None) -> None:
+    def __init__(
+        self, folder: Path, store: SettingsStore, reader: TextReader | None = None
+    ) -> None:
         self._folder = folder
+        self._store = store
         self._reader = reader
         self._lock = threading.Lock()
-        self._bench: SimulatedBench | None = None
+        self._feed: ImageFeed | None = None
+        self._source = "simulated"
+        self._reconnected = False
         self._session: ReviewSession | None = None
         self._status = SessionStatus.WATCHING
         self._preview: tuple[str, Framing, int] | None = None
@@ -96,6 +122,8 @@ class SessionPanel:
             "authorize": self._authorize,
             "changes": self._changes,
             "confirm": self._confirm,
+            "stop": self._stop,
+            "cameras": self._cameras,
         }
 
     def handle(self, action: str, raw: bytes) -> dict[str, Any]:
@@ -104,7 +132,13 @@ class SessionPanel:
                 return self.actions[action](raw)
             except ValidationError as error:
                 raise SessionError("datos no válidos") from error
-            except (InvalidCircuitError, SanitizationError, ValueError) as error:
+            except (
+                CameraError,
+                InvalidCircuitError,
+                SanitizationError,
+                SettingsError,
+                ValueError,
+            ) as error:
                 raise SessionError(str(error)) from error
 
     def frame(self) -> bytes:
@@ -113,22 +147,90 @@ class SessionPanel:
             _, data = cv2.imencode(".jpg", bench.current.pixels)
             return data.tobytes()
 
-    def _current(self) -> tuple[SimulatedBench, ReviewSession]:
-        if self._bench is None or self._session is None:
+    def estimate(self) -> dict[str, Any]:
+        """Costo máximo de una revisión. En dólares solo si se conocen los precios."""
+        vision = self._store.load().vision
+        real = None
+        if vision is not None:
+            real = _cost(OpenAiVisionProvider(vision, None).reserve)
+            if not vision.has_prices:
+                real["micro_usd"] = None
+        return {
+            "simulated": _cost(SimulatedVisionProvider.MAX_COST),
+            "real": real,
+            "spent": {
+                "simulated": _cost(month_spending(self._folder / SIMULATED_LEDGER)),
+                "real": _cost(month_spending(self._store.ledger)),
+            },
+            "problem": self._store.vision_problem(),
+            "destination": urlsplit(vision.base_url).netloc if vision else None,
+        }
+
+    def close(self) -> None:
+        if self._feed is not None:
+            self._feed.close()
+        self._feed = self._session = self._preview = None
+
+    def _current(self) -> tuple[ImageFeed, ReviewSession]:
+        if self._feed is None or self._session is None:
             raise SessionError("la sesión no ha empezado")
-        return self._bench, self._session
+        return self._feed, self._session
 
     def _start(self, raw: bytes) -> dict[str, Any]:
-        settings = Settings.model_validate_json(raw)
-        self._bench, self._session = simulated_session(
-            self._folder, settings.mode, settings.limits(), self._reader
-        )
-        self._preview = None
-        self._status = self._session.step(self._bench.current, Circuit((), ()))
+        body = Start.model_validate_json(raw)
+        self.close()
+        if body.source == "simulated":
+            self._feed, self._session = simulated_session(
+                self._folder, body.mode, body.limits(), self._reader
+            )
+        else:
+            self._feed, self._session = self._open_real(body)
+        self._source = body.source
+        self._reconnected = False
+        self._status = self._session.step(self._feed.current, Circuit((), ()))
         return self._state()
 
+    def _open_real(self, body: Start) -> tuple[ImageFeed, ReviewSession]:
+        vision = self._store.load().vision
+        problem = self._store.vision_problem()
+        if problem or vision is None:
+            raise SessionError(problem or "falta configurar el proveedor")
+        if body.unit is BudgetUnit.MICRO_USD and not vision.has_prices:
+            raise SessionError("para limitar en dólares indica los precios del modelo en Ajustes")
+        session = open_session(
+            ledger=self._store.ledger,
+            audit=self._store.audit,
+            provider=OpenAiVisionProvider(vision, self._store.key()),
+            mode=body.mode,
+            limits=body.limits(),
+            reader=self._reader,
+        )
+        if body.source == "camera":
+            return CameraFeed(body.address or body.camera, body.rotation), session
+        return PhotoFeed(base64.b64decode(body.photo or "", validate=True)), session
+
+    def _cameras(self, raw: bytes) -> dict[str, Any]:
+        """Miniaturas para elegir: el número de una cámara no dice cuál es."""
+        self.close()
+        return {
+            "cameras": [
+                {
+                    "index": camera.index,
+                    "name": camera.name,
+                    "width": camera.width,
+                    "height": camera.height,
+                    "image": _thumbnail(camera.sample),
+                }
+                for camera in list_cameras()
+            ]
+        }
+
+    def _stop(self, raw: bytes) -> dict[str, Any]:
+        self.close()
+        return {}
+
     def _settings(self, raw: bytes) -> dict[str, Any]:
-        settings = Settings.model_validate_json(raw)
+        settings = SessionSettings.model_validate_json(raw)
         _, session = self._current()
         session.mode = settings.mode
         session.limits = settings.limits()
@@ -140,7 +242,11 @@ class SessionPanel:
         known = _circuit(body.circuit)
         if body.request_review:
             session.request_review()
+        connection = bench.connection
         bench.advance()
+        if bench.connection != connection:
+            session.revoke()
+            self._reconnected = True
         self._status = session.step(bench.current, known)
         return self._state()
 
@@ -165,6 +271,7 @@ class SessionPanel:
             raise SessionError("la vista previa ya no corresponde a la imagen actual")
         session.authorize(bench.current, self._preview[1])
         self._preview = None
+        self._reconnected = False
         return self._state()
 
     def _changes(self, raw: bytes) -> dict[str, Any]:
@@ -204,16 +311,28 @@ class SessionPanel:
         bench, session = self._current()
         spending = session.spending
         return {
+            "source": self._source,
             "status": self._status.value,
+            "error": session.last_error,
             "frame": bench.position + 1,
             "total_frames": bench.total,
             "description": bench.description,
+            "reconnected": self._reconnected,
+            "problems": [] if self._source == "simulated" else image_problems(bench.current.pixels),
             "authorized": session.authorized,
             "pending": session.pending is not None,
             "changed_since_review": session.changed_since_review,
             "last_review": session.last_review.isoformat() if session.last_review else None,
             "spent": {"session": _cost(spending.session), "month": _cost(spending.month)},
         }
+
+
+def _thumbnail(pixels: np.ndarray) -> str:
+    width = 240
+    height = max(1, round(pixels.shape[0] * width / pixels.shape[1]))
+    small = cv2.resize(pixels, (width, height), interpolation=cv2.INTER_AREA)
+    data = cv2.imencode(".jpg", small)[1].tobytes()
+    return f"data:image/jpeg;base64,{base64.b64encode(data).decode()}"
 
 
 def _cost(cost: Cost) -> dict[str, int]:

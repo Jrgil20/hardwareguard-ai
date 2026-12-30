@@ -1,4 +1,4 @@
-"""Imágenes de una cámara, un video o una carpeta."""
+"""Imágenes grabadas: un video o una carpeta."""
 
 from __future__ import annotations
 
@@ -16,24 +16,21 @@ class CameraError(RuntimeError):
     pass
 
 
-class CameraSource:
-    """Cámara conectada (número) o archivo de video (ruta)."""
+class VideoSource:
+    """Archivo de video."""
 
-    def __init__(self, source: int | Path) -> None:
+    def __init__(self, source: Path) -> None:
         self._source = source
 
     def frames(self) -> Iterator[Frame]:
-        live = isinstance(self._source, int)
-        capture = cv2.VideoCapture(self._source if live else str(self._source))
+        capture = cv2.VideoCapture(str(self._source))
         try:
             if not capture.isOpened():
-                raise CameraError(f"no se pudo abrir la cámara o el video: {self._source}")
+                raise CameraError(f"no se pudo abrir el video: {self._source}")
             index = 0
             while True:
                 ok, pixels = capture.read()
                 if not ok:
-                    if live:
-                        raise CameraError("la cámara dejó de enviar imágenes")
                     return
                 yield Frame(index, pixels)
                 index += 1

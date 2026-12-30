@@ -9,7 +9,7 @@ import pytest
 np = pytest.importorskip("numpy")
 cv2 = pytest.importorskip("cv2")
 
-from hardwareguard.adapters.camera import CameraError, CameraSource, FolderSource
+from hardwareguard.adapters.camera import CameraError, FolderSource, VideoSource
 from hardwareguard.adapters.change_detection import OpenCvChangeDetector
 from hardwareguard.application.observation import Frame, Observation
 from hardwareguard.cli import main
@@ -95,7 +95,7 @@ def test_folder_and_video_sources(tmp_path: Path) -> None:
     writer.release()
 
     assert [f.index for f in FolderSource(tmp_path).frames()] == [0, 1, 2]
-    assert len(list(CameraSource(tmp_path / "v.avi").frames())) == 3
+    assert len(list(VideoSource(tmp_path / "v.avi").frames())) == 3
 
 
 def test_source_errors(tmp_path: Path) -> None:
@@ -104,7 +104,7 @@ def test_source_errors(tmp_path: Path) -> None:
     for source in (
         FolderSource(tmp_path),
         FolderSource(tmp_path / "missing"),
-        CameraSource(tmp_path / "missing.avi"),
+        VideoSource(tmp_path / "missing.avi"),
     ):
         with pytest.raises(CameraError):
             list(source.frames())

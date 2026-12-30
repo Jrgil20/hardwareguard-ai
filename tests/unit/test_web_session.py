@@ -14,6 +14,7 @@ import numpy as np
 from starlette.testclient import TestClient
 
 from hardwareguard.adapters.sanitizer import Word
+from hardwareguard.adapters.settings import SettingsStore
 from hardwareguard.web.server import create_app
 from hardwareguard.web.session import SessionPanel
 
@@ -28,7 +29,7 @@ class NoText:
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
-    app = create_app(8765, SessionPanel(tmp_path, NoText()))
+    app = create_app(8765, SessionPanel(tmp_path, SettingsStore(tmp_path / "home"), NoText()))
     with TestClient(app, base_url="http://127.0.0.1:8765") as client:
         yield client
 
@@ -66,6 +67,17 @@ def test_full_flow_reaches_the_rules(client: TestClient) -> None:
                 pin["voltage_v"] = 5
     assert client.post("/api/review", json=circuit).json()["report"]["verdict"] == "fault"
     assert step(client, circuit)["status"] == "watching"
+
+
+def test_estimate_matches_what_a_review_reserves(client: TestClient) -> None:
+    cost = client.get("/api/session/estimate").json()["simulated"]["tokens"]
+
+    start(client, limit=cost - 1)
+    authorize(client)
+    assert step(client)["status"] == "budget_blocked"
+    start(client, limit=cost)
+    authorize(client)
+    assert step(client)["status"] == "reviewed"
 
 
 def test_zero_budget_spends_nothing(client: TestClient) -> None:
