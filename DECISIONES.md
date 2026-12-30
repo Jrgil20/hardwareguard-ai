@@ -324,12 +324,12 @@ Pedida por el autor. Escuchar solo en `127.0.0.1` frena a otros equipos, pero no
 
 ### D31 — Demo pública sin clave
 
-Pedida por el autor. Es una página estática para GitHub Pages con el editor, los ejemplos y la simulación.
+Pedida por el autor. Es una página estática con el editor, los ejemplos y la simulación.
 
 - **Usa la misma interfaz y las mismas reglas**, no una copia: Python corre en el navegador con [Pyodide](https://pyodide.org/en/stable/usage/packages-in-pyodide.html). La alternativa, reescribir las reglas en JavaScript, crearía dos veredictos que mantener iguales.
 - **No tiene claves, fotos ni cámara.** Tesseract no corre ahí, y sin él no se pueden tapar los textos. En la simulación, ese tapado también es simulado y la página lo avisa.
 - **No carga nada de otros sitios.** La compilación descarga Pyodide 314.0.8 y comprueba su huella SHA-256; la política de contenido solo permite conectarse a la propia página.
-- **Se publica a mano**, nunca al fusionar.
+- **Dónde se publica:** ver D33.
 - **Costo:** la página pesa 29 MB. Unos 14 MB son para la simulación y solo se descargan al abrirla.
 
 **Aplazado: usar una clave en la demo.** OpenAI pide [no usar claves en navegadores](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety), y los sitios de proyecto de un usuario [comparten dominio](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Si se retoma, la opción es [OpenRouter con OAuth](https://openrouter.ai/docs/guides/overview/auth/oauth), con límite y vencimiento, la clave solo en memoria y el tapado de textos resuelto antes. Fuentes consultadas el 2026-12-30.
@@ -346,20 +346,36 @@ Pedida por el autor: suele empezar en un simulador ligero. HardwareGuard no simu
 
 Detalles en la [guía 7](docs/guias/07-wokwi.md). Fuentes consultadas el 2026-12-30.
 
-### D33 — GitHub Pages es para la documentación
+### D33 — GitHub Pages lee `docs/`
 
 Pedida por el autor. Pages solo sirve archivos estáticos: se queda corto para usar la app con clave y cámara, pero sirve para explicar qué es y cómo se instala.
 
-- **La portada y la instalación van primero.** La demo de D31 es una sección, no el producto.
-- **Las guías se escriben una sola vez**, en `docs/`. El sitio las convierte al construirse, y un enlace roto detiene la construcción.
-- **Un generador propio y pequeño**, con `markdown-it-py` (MIT). La alternativa era MkDocs o similar, con más dependencias y otro diseño que mantener.
+- **No hay nada que construir.** Pages convierte el Markdown de `docs/` en `main` con Jekyll. Se descarta un generador propio, que se llegó a escribir: era más código que mantener.
+- **Se publica solo** al fusionar un cambio en `docs/`. Como `main` está protegida, siempre pasa por un PR.
+- **La demo de D31 queda fuera.** Son 29 MB que cada instalación desde Git descargaría. Se puede construir en local. Si se quiere publicar, conviene un repositorio aparte.
 - **Sin analítica, cookies ni recursos de otros sitios.**
-- **Se publica a mano**, igual que la demo.
+
+### D34 — El agente se instala con un texto para copiar
+
+Pedida por el autor. La persona pega un texto y el agente lee [`docs/instalar-agente.md`](docs/instalar-agente.md), que también sirve para hacerlo a mano.
+
+- **Una sola página para todos los agentes.** El mismo plugin sirve en Claude Code y en Codex; OpenCode y otros usan MCP y `SKILL.md`.
+- **El agente debe pedir permiso** antes de ejecutar comandos, y no necesita claves.
+- **Lee las instrucciones del canal estable**, no de `main`: un cambio sin publicar no llega a los agentes de otras personas.
+
+### D35 — Dos canales: estable y alfa
+
+Pedida por el autor.
+
+- **Estable es la rama `estable`**, que solo avanza al publicar una versión. Así los comandos no cambian en cada una. La alternativa, escribir la etiqueta en cada comando, obliga a editar la documentación cada vez y deja copias antiguas.
+- **Alfa es `main`.** No se publican versiones alfa aparte.
+- **`hardwareguard --version` dice el canal y el commit**, leídos de lo que instaló `uv`.
+- **Qué actualizar con cada cambio** está en la [guía 8](docs/guias/08-actualizar-y-publicar.md), y las pruebas comprueban una parte.
+- **No se publica en PyPI** por ahora.
 
 ## Pendiente de medir
 
 Queda aplazado hasta que se conecte una API o una cámara real:
-
 
 - Proveedor de visión: se elige con la prueba de D14.
 - Umbrales para detectar cambios en la imagen.

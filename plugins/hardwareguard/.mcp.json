@@ -4,7 +4,7 @@
       "command": "uvx",
       "args": [
         "--from",
-        "hardwareguard[mcp] @ git+https://github.com/Jrgil20/hardwareguard-ai",
+        "hardwareguard[mcp] @ git+https://github.com/Jrgil20/hardwareguard-ai@estable",
         "hardwareguard",
         "mcp"
       ]

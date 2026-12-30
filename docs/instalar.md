@@ -2,6 +2,8 @@
 
 Se usa en tu computadora y se abre en tu navegador. Para revisar circuitos no necesitas cuenta ni clave.
 
+¿Usas Claude Code, Codex, OpenCode u otro agente? [Pídele que lo instale](instalar-agente.md).
+
 > **Estado: prototipo.** El comando de instalación se probó en Linux. Falta probarlo en Windows y macOS.
 
 ## 1. Instala uv y Git
@@ -33,7 +35,7 @@ Cierra la terminal y abre otra para que reconozca los comandos. Hay más opcione
 ## 2. Ábrelo
 
 ```bash
-uvx --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai" hardwareguard serve
+uvx --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai@estable" hardwareguard serve
 ```
 
 La primera vez descarga lo necesario. Después se abre tu navegador con un enlace secreto, que también aparece en la terminal. No lo compartas: da acceso a tu cámara y a tus ajustes.
@@ -60,25 +62,38 @@ Hacen falta dos cosas más.
 
 > La lectura de fotos reales todavía no se ha probado con una API ni con una cámara física.
 
-Si ya usas un agente de código, puede mirar la foto con su propio modelo, sin otra clave. Ver [formas de uso](guias/05-formas-de-uso.md).
+Si ya usas un agente de código, puede mirar la foto con su propio modelo, sin otra clave. Ver [cómo instalarlo en el agente](instalar-agente.md).
 
 ## Comprueba la instalación
 
 ```bash
-uvx --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai" hardwareguard doctor
+uvx --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai@estable" hardwareguard doctor
 ```
 
 Indica qué está listo y qué falta. No muestra tu clave ni se conecta a la API.
 
-Las guías escriben `uv run hardwareguard`, que sirve si clonaste el repositorio. Si no, cambia esa parte por `uvx --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai" hardwareguard`.
+Las guías escriben `uv run hardwareguard`, que sirve si clonaste el repositorio. Si no, cambia esa parte por `uvx --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai@estable" hardwareguard`.
+
+## Elige la versión
+
+| Canal | En el comando | Para quién |
+| --- | --- | --- |
+| Estable | `@estable` | Casi todos. Solo cambia con cada [versión publicada](https://github.com/Jrgil20/hardwareguard-ai/releases) |
+| Alfa | `@main` | Quien quiera lo último. Puede fallar o cambiar sin aviso |
+
+Los comandos de esta página usan la estable. Para la alfa, cambia `@estable` por `@main`. Para quedarte en una versión concreta, usa su etiqueta, como `@v0.1.0`.
+
+En los dos casos es un prototipo.
 
 ## Actualizar
 
 ```bash
-uvx --refresh --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai" hardwareguard serve
+uvx --refresh --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai@estable" hardwareguard --version
 ```
 
-Se instala la versión más reciente de la rama principal, que puede cambiar sin aviso. Para quedarte en una, añade `@` y el commit al final de la dirección.
+Descarga la última versión del canal y muestra cuál es. Tus ajustes se conservan. Los cambios están en [`CHANGELOG.md`](https://github.com/Jrgil20/hardwareguard-ai/blob/main/CHANGELOG.md).
+
+Si clonaste el repositorio: `git pull` y `uv sync --all-extras`. Si lo usas en un agente, sigue [Actualizar un agente](instalar-agente.md#actualizar-un-agente).
 
 ## Desinstalar
 

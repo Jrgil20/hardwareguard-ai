@@ -11,7 +11,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 -d /tmp/demo
 
 Abre `http://localhost:8080`. La carpeta de salida debe ser nueva o estar vacía.
 
-Se publica como parte del [sitio de documentación](../sitio/README.md).
+No está publicada: pesa 29 MB y GitHub Pages lee `docs/` del repositorio. Guardarla ahí aumentaría lo que descarga cada instalación. Ver la decisión D33.
 
 ## Archivos
 

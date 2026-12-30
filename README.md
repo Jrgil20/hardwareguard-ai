@@ -16,12 +16,14 @@ Todas usan las mismas reglas y dan el mismo veredicto. Necesitas [uv](https://do
 | Que tu agente revise tu montaje | Plugin, MCP o skill | No: mira la foto con su modelo |
 | Modificarlo o integrarlo | Clonar el repositorio | Solo para fotos y cámara |
 
-También hay una [demo sin clave](demo/README.md) que corre entera en el navegador y un [sitio de documentación](sitio/README.md). Todavía no están publicados.
+También hay una [demo sin clave](demo/README.md) que corre entera en el navegador; por ahora hay que construirla.
+
+**Versiones:** los comandos instalan la **estable**, que solo cambia con cada [versión publicada](CHANGELOG.md). Para la **alfa**, con lo último de `main`, cambia `@estable` por `@main`. Las dos son prototipos. Ver [cómo actualizar](docs/instalar.md#actualizar).
 
 ### Interfaz web
 
 ```bash
-uvx --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai" hardwareguard serve
+uvx --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai@estable" hardwareguard serve
 ```
 
 Se abre en tu navegador con un enlace secreto, que también aparece en la terminal. Cambia en cada inicio; no lo compartas. Puedes editar un circuito y ver una simulación sin configurar nada. Para fotos o cámara, elige proveedor y pega tu clave en **Ajustes**: se guarda solo en tu equipo. Las imágenes necesitan además [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html), que tapa los textos antes de enviarlas.
@@ -32,20 +34,15 @@ Si primero simulas en [Wokwi](https://wokwi.com), pulsa **Abrir** y elige el ZIP
 
 ### Tu agente de código
 
-**Claude Code**, dentro de una sesión:
+Copia esto y pégaselo a tu agente (Claude Code, Codex, OpenCode u otro):
 
 ```text
-/plugin marketplace add Jrgil20/hardwareguard-ai
-/plugin install hardwareguard@hardwareguard
+Instala HardwareGuard para que puedas revisar mis circuitos. Lee y sigue estas instrucciones:
+https://raw.githubusercontent.com/Jrgil20/hardwareguard-ai/estable/docs/instalar-agente.md
+Dime qué vas a ejecutar y espera mi permiso. No necesitas ninguna clave.
 ```
 
-**OpenCode** o **Codex**, en la terminal; cambia `opencode` por `codex` según el tuyo:
-
-```bash
-opencode mcp add hardwareguard -- uvx --from "hardwareguard[mcp] @ git+https://github.com/Jrgil20/hardwareguard-ai" hardwareguard mcp
-```
-
-**Perplexity Computer** y otros agentes: sube o copia la [skill](plugins/hardwareguard/skills/hardwareguard/SKILL.md). La [guía 5](docs/guias/05-formas-de-uso.md) tiene los detalles.
+Si prefieres hacerlo a mano, los comandos están en [instalar en un agente](docs/instalar-agente.md).
 
 La foto que le das a tu agente va a su proveedor sin pasar por la sanitización de HardwareGuard.
 
@@ -117,7 +114,7 @@ El alcance inicial son montajes de baja tensión en protoboard. No debe usarse p
 
 ## Documentación
 
-- Guías: [circuito e informe](docs/guias/01-circuito-e-informe.md), [añadir una regla](docs/guias/02-agregar-una-regla.md), [añadir un componente](docs/guias/03-agregar-un-componente.md), [conectar una API de visión](docs/guias/04-conectar-una-api-de-vision.md) (sin probar con una real), [formas de uso](docs/guias/05-formas-de-uso.md), [cámaras](docs/guias/06-camaras.md) y [proyectos de Wokwi](docs/guias/07-wokwi.md).
+- Guías: [circuito e informe](docs/guias/01-circuito-e-informe.md), [añadir una regla](docs/guias/02-agregar-una-regla.md), [añadir un componente](docs/guias/03-agregar-un-componente.md), [conectar una API de visión](docs/guias/04-conectar-una-api-de-vision.md) (sin probar con una real), [formas de uso](docs/guias/05-formas-de-uso.md), [cámaras](docs/guias/06-camaras.md), [proyectos de Wokwi](docs/guias/07-wokwi.md) y [actualizar y publicar](docs/guias/08-actualizar-y-publicar.md).
 - [Plan de implementación](docs/implementacion.md): estructura, formato del circuito, reglas y criterios de aceptación.
 - [Decisiones](DECISIONES.md): qué se decidió, por qué y con qué fuentes.
 - [Estado](STATUS.md)

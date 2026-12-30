@@ -9,7 +9,7 @@
 
 ## Historial
 
-- **2026-12-30:** sitio de documentación e instalación, sin publicar.
+- **2026-12-30:** sitio de documentación en `docs/`, instalación desde un agente y canales estable y alfa. Sin activar ni publicar.
 - **2026-12-30:** se abren proyectos de Wokwi, probado con 11 públicos; ATmega328P en el catálogo.
 - **2026-12-30:** demo sin clave que corre en el navegador, probada en Chromium y sin publicar.
 - **2026-12-30:** la clave del entorno exige indicar su dirección en `HARDWAREGUARD_API_URL`.

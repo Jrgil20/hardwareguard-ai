@@ -1,6 +1,6 @@
 # Plan de implementación
 
-Define cómo construir las primeras etapas. Las razones están en [`DECISIONES.md`](../DECISIONES.md).
+Define cómo construir las primeras etapas. Las razones están en [`DECISIONES.md`](https://github.com/Jrgil20/hardwareguard-ai/blob/main/DECISIONES.md).
 
 ## Tecnología
 
@@ -219,7 +219,8 @@ Cada guía se escribe junto con el código que explica:
 - [x] [Elegir y medir una cámara](guias/06-camaras.md), sin probar con una física.
 - [x] [Empezar en Wokwi y revisar aquí](guias/07-wokwi.md).
 - [x] [Instalar](instalar.md), sin probar en Windows ni macOS.
-- [x] [Sitio de documentación](../sitio/README.md), sin publicar.
+- [x] [Instalar en un agente](instalar-agente.md), sin probar una conversación completa.
+- [x] [Actualizar y publicar](guias/08-actualizar-y-publicar.md).
 
 ## Sesión de cámara
 
