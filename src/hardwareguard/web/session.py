@@ -11,10 +11,12 @@ from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 import cv2
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from hardwareguard.adapters.camera import CameraError
-from hardwareguard.adapters.feeds import CameraFeed, ImageFeed, PhotoFeed
+from hardwareguard.adapters.feeds import ImageFeed, PhotoFeed
+from hardwareguard.adapters.live_camera import CameraFeed, image_problems, list_cameras
 from hardwareguard.adapters.openai_vision import OpenAiVisionProvider
 from hardwareguard.adapters.sanitizer import TextReader
 from hardwareguard.adapters.sessions import (
@@ -56,7 +58,10 @@ class SessionSettings(_Body):
 
 class Start(SessionSettings):
     source: Literal["simulated", "photo", "camera"] = "simulated"
-    camera: Annotated[int, Field(ge=0, le=20)] = 0
+    camera: Annotated[int, Field(ge=0, le=99)] = 0
+    address: Annotated[str, Field(max_length=500)] = ""
+    """Cámara de red. No se guarda: puede llevar contraseña."""
+    rotation: Literal[0, 90, 180, 270] = 0
     photo: str | None = None
 
 
@@ -105,6 +110,7 @@ class SessionPanel:
         self._lock = threading.Lock()
         self._feed: ImageFeed | None = None
         self._source = "simulated"
+        self._reconnected = False
         self._session: ReviewSession | None = None
         self._status = SessionStatus.WATCHING
         self._preview: tuple[str, Framing, int] | None = None
@@ -117,6 +123,7 @@ class SessionPanel:
             "changes": self._changes,
             "confirm": self._confirm,
             "stop": self._stop,
+            "cameras": self._cameras,
         }
 
     def handle(self, action: str, raw: bytes) -> dict[str, Any]:
@@ -179,6 +186,7 @@ class SessionPanel:
         else:
             self._feed, self._session = self._open_real(body)
         self._source = body.source
+        self._reconnected = False
         self._status = self._session.step(self._feed.current, Circuit((), ()))
         return self._state()
 
@@ -198,8 +206,24 @@ class SessionPanel:
             reader=self._reader,
         )
         if body.source == "camera":
-            return CameraFeed(body.camera), session
+            return CameraFeed(body.address or body.camera, body.rotation), session
         return PhotoFeed(base64.b64decode(body.photo or "", validate=True)), session
+
+    def _cameras(self, raw: bytes) -> dict[str, Any]:
+        """Miniaturas para elegir: el número de una cámara no dice cuál es."""
+        self.close()
+        return {
+            "cameras": [
+                {
+                    "index": camera.index,
+                    "name": camera.name,
+                    "width": camera.width,
+                    "height": camera.height,
+                    "image": _thumbnail(camera.sample),
+                }
+                for camera in list_cameras()
+            ]
+        }
 
     def _stop(self, raw: bytes) -> dict[str, Any]:
         self.close()
@@ -218,7 +242,11 @@ class SessionPanel:
         known = _circuit(body.circuit)
         if body.request_review:
             session.request_review()
+        connection = bench.connection
         bench.advance()
+        if bench.connection != connection:
+            session.revoke()
+            self._reconnected = True
         self._status = session.step(bench.current, known)
         return self._state()
 
@@ -243,6 +271,7 @@ class SessionPanel:
             raise SessionError("la vista previa ya no corresponde a la imagen actual")
         session.authorize(bench.current, self._preview[1])
         self._preview = None
+        self._reconnected = False
         return self._state()
 
     def _changes(self, raw: bytes) -> dict[str, Any]:
@@ -288,12 +317,22 @@ class SessionPanel:
             "frame": bench.position + 1,
             "total_frames": bench.total,
             "description": bench.description,
+            "reconnected": self._reconnected,
+            "problems": [] if self._source == "simulated" else image_problems(bench.current.pixels),
             "authorized": session.authorized,
             "pending": session.pending is not None,
             "changed_since_review": session.changed_since_review,
             "last_review": session.last_review.isoformat() if session.last_review else None,
             "spent": {"session": _cost(spending.session), "month": _cost(spending.month)},
         }
+
+
+def _thumbnail(pixels: np.ndarray) -> str:
+    width = 240
+    height = max(1, round(pixels.shape[0] * width / pixels.shape[1]))
+    small = cv2.resize(pixels, (width, height), interpolation=cv2.INTER_AREA)
+    data = cv2.imencode(".jpg", small)[1].tobytes()
+    return f"data:image/jpeg;base64,{base64.b64encode(data).decode()}"
 
 
 def _cost(cost: Cost) -> dict[str, int]:

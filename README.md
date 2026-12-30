@@ -53,7 +53,7 @@ uv run hardwareguard serve    # interfaz web
 uv run hardwareguard check src/hardwareguard/examples/mega_a_esp32.json
 ```
 
-También hay `demo` (simulación en la terminal), `watch` (cambios en tu cámara, sin enviar nada) y `key set` (guardar la clave sin que quede en el historial). La [guía 1](docs/guias/01-circuito-e-informe.md) explica el formato del circuito.
+También hay `demo` (simulación en la terminal), `cameras` (busca cámaras y mide si sirven), `watch` (cambios en tu cámara, sin enviar nada) y `key set` (guardar la clave sin que quede en el historial). La [guía 1](docs/guias/01-circuito-e-informe.md) explica el formato del circuito.
 
 ## Qué hace
 
@@ -111,7 +111,7 @@ El alcance inicial son montajes de baja tensión en protoboard. No debe usarse p
 
 ## Documentación
 
-- Guías: [circuito e informe](docs/guias/01-circuito-e-informe.md), [añadir una regla](docs/guias/02-agregar-una-regla.md), [añadir un componente](docs/guias/03-agregar-un-componente.md), [conectar una API de visión](docs/guias/04-conectar-una-api-de-vision.md) (sin probar con una real) y [formas de uso](docs/guias/05-formas-de-uso.md).
+- Guías: [circuito e informe](docs/guias/01-circuito-e-informe.md), [añadir una regla](docs/guias/02-agregar-una-regla.md), [añadir un componente](docs/guias/03-agregar-un-componente.md), [conectar una API de visión](docs/guias/04-conectar-una-api-de-vision.md) (sin probar con una real), [formas de uso](docs/guias/05-formas-de-uso.md) y [cámaras](docs/guias/06-camaras.md).
 - [Plan de implementación](docs/implementacion.md): estructura, formato del circuito, reglas y criterios de aceptación.
 - [Decisiones](DECISIONES.md): qué se decidió, por qué y con qué fuentes.
 - [Estado](STATUS.md)

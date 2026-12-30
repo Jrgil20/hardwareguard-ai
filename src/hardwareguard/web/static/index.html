@@ -62,7 +62,19 @@
             <label><input type="radio" name="source" value="camera"><span><b>Cámara</b> Sigue el montaje en directo</span></label>
           </fieldset>
           <label id="photo-field" class="field" hidden>Foto <input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
-          <label id="camera-field" class="field" hidden>Número de cámara <input id="camera-index" type="number" min="0" max="20" step="1" value="0" required></label>
+          <div id="camera-field" class="stack" hidden>
+            <fieldset id="camera-list" class="choices camera-list"><legend>Cámara</legend></fieldset>
+            <div class="bar"><button type="button" id="find-cameras">Buscar cámaras</button></div>
+            <p id="find-result" class="muted" role="status">Se encenderán un momento para mostrarte qué ve cada una.</p>
+            <details>
+              <summary>Cámara de red o girada</summary>
+              <div class="stack">
+                <label class="field">Dirección <input id="camera-address" type="text" inputmode="url" maxlength="500" autocomplete="off" spellcheck="false" placeholder="http://… o rtsp://…"></label>
+                <p class="muted">Sirve para cámaras IP y apps que convierten el teléfono en cámara. Tiene prioridad sobre la lista y no se guarda.</p>
+                <label class="field">Girar la imagen <select id="camera-rotation"><option value="0">No</option><option value="90">90° a la derecha</option><option value="180">180°</option><option value="270">90° a la izquierda</option></select></label>
+              </div>
+            </details>
+          </div>
           <fieldset id="modes" class="choices">
             <legend>Cuándo revisar</legend>
             <label><input type="radio" name="mode" value="manual"><span><b>Manual</b> Solo cuando lo pidas</span></label>

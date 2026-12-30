@@ -3,7 +3,7 @@
 Registro de decisiones del proyecto. Cómo se construye está en el [plan de implementación](docs/implementacion.md). La [especificación para la DGX Spark](docs/historico/especificacion-dgx-spark.md) es solo un antecedente.
 
 - **Confirmada:** la decidió o aprobó el autor. D11–D22 las propuso el asistente y el autor las aprobó el 2026-12-30.
-- **Propuesta:** aplicada en el código y pendiente de que el autor la apruebe. Son D25–D28.
+- D25–D28 las propuso el asistente y el autor las aprobó el 2026-12-30.
 - **[NO VERIFICADO]:** dato sin medición ni fuente primaria.
 
 ## Contexto del cambio (2026-12-30)
@@ -166,7 +166,7 @@ El texto leído en la foto se trata como dato, nunca como instrucción.
 
 ### D13 — LiteLLM como proxy reemplazable
 
-> D25 propone que sea opcional.
+> D25 lo hace opcional.
 
 LiteLLM ofrece un punto de acceso único a varios proveedores, claves con presupuesto, registro de gasto y filtros [7]. A cambio, añade un servicio que mantener y asegurar.
 
@@ -232,6 +232,8 @@ La primera etapa se usa desde la terminal. La interfaz gráfica será una web se
 
 Un encuadre estable facilita detectar cambios. A cambio, exige un soporte. El teléfono puede añadirse después con la misma interfaz.
 
+> D29 añade cámaras integradas y de red.
+
 ### D22 — Alcance inicial: baja tensión en protoboard
 
 Quedan fuera los circuitos conectados a la red eléctrica, las PCB y las tierras aisladas.
@@ -261,7 +263,7 @@ Todas llaman a las mismas reglas. Hay una sola skill y un solo servidor MCP; cad
 
 Apache-2.0 (D9) ya permite cualquier uso, también comercial y cerrado. Solo exige conservar la licencia y los avisos, e indicar los archivos modificados.
 
-### D25 — Conexión directa; LiteLLM es opcional (propuesta)
+### D25 — Conexión directa; LiteLLM es opcional
 
 Cambia D13. HardwareGuard habla con cualquier API compatible con OpenAI: un proveedor, LiteLLM u Ollama en el propio equipo.
 
@@ -272,7 +274,7 @@ Cambia D13. HardwareGuard habla con cualquier API compatible con OpenAI: un prov
 
 El tope puede superarse, como mucho, por una revisión: el proveedor puede contar más tokens de los reservados y eso se sabe después.
 
-### D26 — La clave se guarda en un archivo privado (propuesta)
+### D26 — La clave se guarda en un archivo privado
 
 Va en `~/.hardwareguard/credentials.json`, legible solo por el usuario en Linux y macOS, o en la variable `HARDWAREGUARD_API_KEY`. En Windows depende de los permisos de la carpeta personal.
 
@@ -280,15 +282,34 @@ Va en `~/.hardwareguard/credentials.json`, legible solo por el usuario en Linux 
 - **Alternativa descartada por ahora:** el llavero del sistema, que añade una dependencia y falla en equipos sin escritorio.
 - La clave guardada queda ligada a la dirección para la que se escribió. La interfaz nunca la devuelve.
 
-### D27 — El agente mira la foto con su modelo (propuesta)
+### D27 — El agente mira la foto con su modelo
 
 Así no hace falta otra clave. A cambio, **la foto va al proveedor del agente sin nuestra sanitización ni nuestros topes**, y la skill debe avisarlo.
 
 El servidor MCP solo revisa circuitos y lista componentes. No usa red, archivos, cámara ni claves. Sin `confirmed_by_user` no entrega veredicto; ese dato lo declara el agente, así que es una guía y no una garantía.
 
-### D28 — También se aceptan fotos sueltas (propuesta)
+### D28 — También se aceptan fotos sueltas
 
 Matiza D6. La cámara sigue siendo la entrada principal, pero una foto permite probar el proyecto sin montar una webcam. Usa los mismos controles y solo se envía cuando la persona lo pide.
+
+### D29 — Cada cámara es distinta
+
+Pedida por el autor: la resolución, la conexión y la calidad cambian de una cámara a otra, y eso afecta a la confiabilidad.
+
+OpenCV advierte que el resultado de un ajuste depende del equipo, el controlador y el sistema [18], y que puede aceptarse sin que la cámara lo aplique [19]. Por eso:
+
+- **Solo cuentan las imágenes recibidas.** Se pide 1920×1080; si no llega nada, se usa el modo propio de la cámara. La resolución mostrada es la real.
+- **Se admiten cámaras USB, integradas y de red** (`http`, `https` y `rtsp`), con giro. La persona elige por la imagen, no por el número.
+- **Cambiar de resolución o reconectar exige autorizar otra vez.** Las zonas tapadas se guardan en píxeles: con otro tamaño dejarían algo privado a la vista.
+- **La detección se adapta.** El umbral sube con el ruido del sensor, hasta un máximo, y la nitidez exigida baja si la persona aceptó un encuadre poco nítido. A cambio, una cámara ruidosa o borrosa detecta peor los cables finos, y se avisa.
+- **Los avisos de calidad no bloquean.** La persona decide, y sigue confirmando cada conexión.
+- **`hardwareguard cameras --test N` mide cada cámara** sin guardar ni enviar imágenes.
+
+La dirección de una cámara de red no se guarda porque puede llevar contraseña. Con `http` y `rtsp`, el video viaja sin cifrar por la red local.
+
+Se descartó abrir la cámara desde el navegador: facilita los permisos, pero la terminal y la web verían imágenes distintas.
+
+Los umbrales siguen **[NO VERIFICADO]** hasta medir cámaras reales.
 
 ## Pendiente de medir
 
@@ -320,3 +341,5 @@ Consultadas el 2026-12-30.
 15. Claude Code, plugins: https://code.claude.com/docs/en/plugins-reference
 16. OpenCode, skills: https://opencode.ai/docs/skills/ y MCP: https://opencode.ai/docs/mcp-servers/
 17. Perplexity Computer, skills: https://www.perplexity.ai/help-center/en/articles/13914413-how-to-use-computer-skills
+18. OpenCV, propiedades de captura: https://docs.opencv.org/5.x/main_modules/videoio_flags_base.html
+19. OpenCV, `VideoCapture.set`: https://docs.opencv.org/5.0.0-alpha/javadoc/org/opencv/videoio/VideoCapture.html

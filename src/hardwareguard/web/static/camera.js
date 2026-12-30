@@ -142,6 +142,28 @@ async function loadChanges() {
   changes = await api("/api/session/changes", { circuit: circuit() });
 }
 
+function cameraOption({ index, name, width, height, image }, position) {
+  return el("label", {},
+    el("input", { type: "radio", name: "camera", value: index, checked: position === 0 }),
+    el("img", { src: image, alt: "" }),
+    el("span", {}, el("b", { textContent: name }), el("small", { textContent: `${width}×${height}` })));
+}
+
+const findCameras = () => run(async () => {
+  $("find-cameras").disabled = true;
+  $("find-result").textContent = "Buscando…";
+  try {
+    const { cameras } = await api("/api/session/cameras", {});
+    $("camera-list").replaceChildren(el("legend", { textContent: "Cámara" }), ...cameras.map(cameraOption));
+    $("find-result").textContent = cameras.length ? "Elige la que ve tu montaje." : "No se encontró ninguna. Conéctala, cierra otras apps que la usen y revisa el permiso de cámara del sistema.";
+  } catch (error) {
+    $("find-result").textContent = "";
+    throw error;
+  } finally {
+    $("find-cameras").disabled = false;
+  }
+});
+
 function base64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -158,7 +180,11 @@ async function start() {
   if (source() === "photo" && file.size > MAX_PHOTO) return fail("La foto supera los 20 MB.");
   await run(async () => {
     const body = { ...settings(), source: source() };
-    if (body.source === "camera") body.camera = Number($("camera-index").value);
+    if (body.source === "camera") {
+      body.camera = Number(document.querySelector("input[name=camera]:checked")?.value ?? 0);
+      body.address = $("camera-address").value.trim();
+      body.rotation = Number($("camera-rotation").value);
+    }
     if (body.source === "photo") body.photo = await base64(file);
     state = await api("/api/session/start", body);
     started += 1;
@@ -251,11 +277,13 @@ function consentStep() {
     node.setAttribute("aria-pressed", tool === value);
     return node;
   };
+  const lost = state.reconnected ? "La cámara se desconectó y volvió. Comprueba que sea la correcta. " : state.status === "consent_required" ? "Cambió el encuadre, así que hay que autorizarlo otra vez. " : "";
   const covered = masks.length === 1 ? ", 1 parte tapada" : masks.length ? `, ${masks.length} partes tapadas` : "";
   return {
     title: "Elige qué se puede enviar",
-    text: "Arrastra sobre la imagen para marcarla. Lo más seguro es dejar solo el tablero.",
+    text: `${lost}Arrastra sobre la imagen para marcarla. Lo más seguro es dejar solo el tablero.`,
     body: [
+      problems(),
       el("div", { className: "segments", role: "group", ariaLabel: "Qué dibujar" }, choice("roi", "Zona que se envía"), choice("mask", "Parte que se tapa")),
       el("p", { className: "muted" }, `Ahora: ${roi ? "zona elegida" : "imagen completa"}${covered}. `, roi || masks.length ? button("Borrar marcas", () => { roi = null; masks = []; render(); }, "link") : null),
     ],
@@ -265,6 +293,8 @@ function consentStep() {
     ].filter(Boolean),
   };
 }
+
+const problems = () => (state.problems.length ? el("ul", { className: "problems" }, state.problems.map((text) => el("li", { textContent: text }))) : null);
 
 function changeRow(change, index) {
   const option = (value, text) => {
@@ -309,7 +339,7 @@ function watchStep() {
   const meter = el("div", { className: "meter" },
     el("span", { textContent: `Gasto${simulated() ? " simulado" : ""}: ${money(used)} de ${money(limit)}` }),
     el("progress", { max: Math.max(limit, 1), value: used, ariaLabel: "Gasto de la sesión" }));
-  return { title: !photo && !state.last_review && status === "moving" ? "Encuadre autorizado" : title, text, body: [meter], actions: blocked ? [limits, now] : [now, limits] };
+  return { title: !photo && !state.last_review && status === "moving" ? "Encuadre autorizado" : title, text, body: [problems(), meter], actions: blocked ? [limits, now] : [now, limits] };
 }
 
 function currentStep() {
@@ -448,11 +478,20 @@ $("boxes").onpointerup = () => {
   render();
 };
 $("frame").onload = () => {
-  if (!preview) size = { width: $("frame").naturalWidth, height: $("frame").naturalHeight };
+  if (!preview) {
+    const { naturalWidth: width, naturalHeight: height } = $("frame");
+    // Las marcas de otra resolución ya no señalan el mismo sitio.
+    if (state && (width !== size.width || height !== size.height)) {
+      roi = null;
+      masks = [];
+    }
+    size = { width, height };
+  }
   if (!preview) $("viewer").style.setProperty("--ratio", size.width / size.height);
   drawBoxes();
 };
 
+$("find-cameras").onclick = findCameras;
 $("play").onclick = play;
 $("next").onclick = () => run(() => step(false));
 $("restart").onclick = () => {

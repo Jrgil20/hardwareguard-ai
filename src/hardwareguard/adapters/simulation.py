@@ -108,6 +108,8 @@ class SimulatedBench:
     def response(self) -> str:
         return _SCENES[self.position].response
 
+    connection = 0
+
     def advance(self) -> None:
         self.position = min(self.position + 1, self.total - 1)
 

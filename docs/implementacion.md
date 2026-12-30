@@ -15,7 +15,7 @@ Define cómo construir las primeras etapas. Las razones están en [`DECISIONES.m
 | Lectura de datasheets | pdfplumber | 2 |
 | Interfaz gráfica | Web local, solo en `127.0.0.1` | 3 |
 | Historial y presupuesto | SQLite | 4 |
-| Cámara y detección de cambios | OpenCV con una webcam USB fija | 4 |
+| Cámara y detección de cambios | OpenCV; USB, integrada o de red, siempre fija | 4 |
 | Lectura de texto para sanitizar | Tesseract, en local | 5 |
 | Acceso a modelos | API compatible con OpenAI; LiteLLM opcional | 5 |
 | Agentes de código | Servidor MCP local y una skill | 5 |
@@ -216,6 +216,7 @@ Cada guía se escribe junto con el código que explica:
 - [x] [Añadir un componente al catálogo con su cita](guias/03-agregar-un-componente.md).
 - [x] [Conectar una API de visión de forma segura](guias/04-conectar-una-api-de-vision.md), sin probar con una real.
 - [x] [Formas de uso](guias/05-formas-de-uso.md).
+- [x] [Elegir y medir una cámara](guias/06-camaras.md), sin probar con una física.
 
 ## Sesión de cámara
 

@@ -92,6 +92,10 @@ class ReviewSession:
         self._framing = framing
         self._paused = False
 
+    def revoke(self) -> None:
+        """La imagen puede venir de otra cámara: hay que volver a autorizarla."""
+        self._framing = None
+
     def request_review(self) -> None:
         """Pedido expreso: botón, fin de una etapa o antes de energizar."""
         self._requested = True

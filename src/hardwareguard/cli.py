@@ -8,11 +8,13 @@ import importlib.util
 import shutil
 import sys
 import tempfile
-from collections.abc import Sequence
+import time
+from collections.abc import Iterator, Sequence
 from dataclasses import replace
 from pathlib import Path
 
 from hardwareguard.adapters.settings import SettingsError, SettingsStore
+from hardwareguard.application.observation import Frame
 from hardwareguard.application.profiles import AssistanceLevel, Presentation, present
 from hardwareguard.application.review import review_circuit
 from hardwareguard.catalog import load_catalog
@@ -80,8 +82,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     source = watch.add_mutually_exclusive_group(required=True)
     source.add_argument("--camera", type=int, help="número de cámara, normalmente 0")
+    source.add_argument("--url", help="cámara de red o teléfono (http, https o rtsp)")
     source.add_argument("--video", type=Path, help="archivo de video")
     source.add_argument("--images", type=Path, help="carpeta con imágenes PNG o JPEG")
+    cameras = commands.add_parser("cameras", help="busca cámaras o mide si una sirve")
+    target = cameras.add_mutually_exclusive_group()
+    target.add_argument("--test", type=int, metavar="N", help="mide la cámara número N")
+    target.add_argument("--url", help="mide una cámara de red (http, https o rtsp)")
     commands.add_parser("demo", help="recorre una sesión de cámara simulada, sin red")
     commands.add_parser("mcp", help="servidor MCP para agentes de código")
     commands.add_parser("doctor", help="comprueba la instalación y los ajustes")
@@ -93,6 +100,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _serve(args.port, not args.no_browser)
     if args.command == "watch":
         return _watch(args)
+    if args.command == "cameras":
+        return _cameras(args)
     if args.command == "demo":
         return _demo()
     if args.command == "mcp":
@@ -160,20 +169,22 @@ def _serve(port: int, open_browser: bool) -> int:
 
 def _watch(args: argparse.Namespace) -> int:
     try:
-        from hardwareguard.adapters.camera import CameraError, CameraSource, FolderSource
+        from hardwareguard.adapters.camera import CameraError, FolderSource, VideoSource
         from hardwareguard.adapters.change_detection import OpenCvChangeDetector
     except ModuleNotFoundError as error:
         print(f"Falta {error.name}. Instala la cámara con: uv sync --extra camera", file=sys.stderr)
         return EXIT_INVALID_INPUT
 
-    if args.images is not None:
-        source = FolderSource(args.images)
-    else:
-        source = CameraSource(args.camera if args.camera is not None else args.video)
     detector = OpenCvChangeDetector()
     previous = ""
     try:
-        for frame in source.frames():
+        if args.images is not None:
+            frames = FolderSource(args.images).frames()
+        elif args.video is not None:
+            frames = VideoSource(args.video).frames()
+        else:
+            frames = _live(args.url if args.url is not None else args.camera)
+        for frame in frames:
             seen = detector.observe(frame)
             if not seen.changed:
                 state = "sin cambios"
@@ -192,6 +203,56 @@ def _watch(args: argparse.Namespace) -> int:
         return EXIT_INVALID_INPUT
     except KeyboardInterrupt:
         print("Detenido")
+    return 0
+
+
+def _live(source: int | str) -> Iterator[Frame]:
+    from hardwareguard.adapters.live_camera import CameraFeed
+
+    feed = CameraFeed(source)
+    try:
+        while True:
+            yield feed.current
+            time.sleep(0.5)
+            feed.advance()
+    finally:
+        feed.close()
+
+
+def _cameras(args: argparse.Namespace) -> int:
+    try:
+        from hardwareguard.adapters.camera import CameraError
+        from hardwareguard.adapters.live_camera import CameraFeed, list_cameras, measure
+    except ModuleNotFoundError as error:
+        print(f"Falta {error.name}. Instala la cámara con: uv sync --extra camera", file=sys.stderr)
+        return EXIT_INVALID_INPUT
+
+    if args.test is None and args.url is None:
+        found = list_cameras()
+        for camera in found:
+            print(f"{camera.index}: {_printable(camera.name)}, {camera.width}×{camera.height}")
+        print("Mide una con: hardwareguard cameras --test N" if found else "No se encontró ninguna")
+        return 0 if found else EXIT_INVALID_INPUT
+
+    print("Deja el montaje quieto unos 15 segundos. No se guarda ni se envía ninguna imagen.")
+    try:
+        feed = CameraFeed(args.url if args.url is not None else args.test)
+        try:
+            report = measure(feed)
+        finally:
+            feed.close()
+    except CameraError as error:
+        print(_printable(str(error)), file=sys.stderr)
+        return EXIT_INVALID_INPUT
+    print(f"Resolución: {report.width}×{report.height}")
+    print(f"Imágenes por segundo: {report.rate:.1f}")
+    print(f"Nitidez: {report.sharpness:.0f} (se esperan 20 o más)")
+    print(f"Ruido: {report.noise:.1f} (mejor por debajo de 4)")
+    print(f"Cambios falsos: {report.false_changes:.0%} de las comprobaciones")
+    for problem in report.problems:
+        print(f"- {problem}")
+    if not report.problems:
+        print("La cámara sirve para detectar cambios en estas condiciones.")
     return 0
 
 

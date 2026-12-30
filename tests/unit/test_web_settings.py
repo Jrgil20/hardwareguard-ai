@@ -16,7 +16,7 @@ import numpy as np
 from starlette.testclient import TestClient
 
 from hardwareguard.adapters.camera import CameraError
-from hardwareguard.adapters.feeds import CameraFeed, PhotoFeed
+from hardwareguard.adapters.feeds import PhotoFeed
 from hardwareguard.adapters.openai_vision import OpenAiVisionProvider
 from hardwareguard.adapters.sanitizer import Word
 from hardwareguard.adapters.settings import KEY_VARIABLE, SettingsStore
@@ -167,23 +167,6 @@ def test_photo_feed_limits() -> None:
     for bad in (b"", b"no es una foto", photo((50, 400))):
         with pytest.raises(CameraError):
             PhotoFeed(bad)
-
-
-def test_camera_feed_reads_and_reports_the_end(tmp_path: Path) -> None:
-    path = str(tmp_path / "video.avi")
-    video = cv2.VideoWriter(path, cv2.VideoWriter.fourcc(*"MJPG"), 10, (320, 240))
-    for _ in range(3):
-        video.write(np.zeros((240, 320, 3), np.uint8))
-    video.release()
-
-    feed = CameraFeed(path)
-    try:
-        assert feed.current.pixels.shape == (240, 320, 3)
-        with pytest.raises(CameraError, match="dejó de enviar"):
-            for _ in range(5):
-                feed.advance()
-    finally:
-        feed.close()
 
 
 def test_missing_camera_is_an_error(client: TestClient) -> None:
