@@ -33,6 +33,17 @@ function summary(report) {
   return verdict("no_faults_detected", "Sin fallas detectadas", `Se aplicaron ${report.rules_applied.length} reglas. No garantiza que el circuito sea seguro.`);
 }
 
+// «tensión máxima de A, B» en vez de repetir la frase por cada pin.
+function missingText(missing) {
+  const groups = new Map();
+  for (const item of missing) {
+    const cut = item.lastIndexOf(" ");
+    const what = item.slice(0, cut);
+    groups.set(what, [...(groups.get(what) ?? []), item.slice(cut + 1)]);
+  }
+  return [...groups].map(([what, pins]) => `${what} ${pins.join(", ")}`).join("; ");
+}
+
 function findingBlock(finding, guidance, showTag) {
   const rows = [["Pines", finding.pins.join(", ")], ["Redes", finding.nets.join(", ")], ["Regla", finding.rule_id], ["Gravedad", SEVERITIES[finding.severity]]];
   const values = finding.values.map((v) => el("li", {}, el("code", { textContent: v.pin }), v.quantity === "max_voltage_v" ? " admite hasta " : " está a ", el("b", { textContent: volts(v.volts) })));
@@ -40,7 +51,7 @@ function findingBlock(finding, guidance, showTag) {
     showTag ? el("span", { className: `tag ${finding.outcome}`, textContent: OUTCOMES[finding.outcome] }) : null,
     el("h3", { textContent: finding.message }),
     values.length ? el("ul", { className: "values" }, values) : null,
-    finding.missing.length ? strong("Falta:", finding.missing.join("; ")) : null,
+    finding.missing.length ? strong("Falta:", missingText(finding.missing)) : null,
     guidance ? strong("Qué hacer.", guidance.how_to_fix) : null,
     guidance ? strong("Por qué importa.", guidance.why) : null,
     el("details", {}, el("summary", { textContent: "Detalles" }), el("dl", {}, rows.map(([key, value]) => [el("dt", { textContent: key }), el("dd", { textContent: value })]).flat())));

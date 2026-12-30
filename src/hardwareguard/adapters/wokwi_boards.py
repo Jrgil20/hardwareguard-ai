@@ -83,6 +83,24 @@ def _esp32(prefix: str, rail: str, names: dict[str, str]) -> Board:
     )
 
 
+_S3_GPIO = (*range(22), *range(35, 43), 45, 46, 47, 48)
+
+
+def _esp32_s3() -> Board:
+    pins = {str(number): f"IO{number}" for number in _S3_GPIO}
+    return Board(
+        part="ESP32-S3-WROOM-1",
+        supply_pin="3V3",
+        logic_v=3.3,
+        rails={"3V3": 3.3, "5V": 5.0},
+        pins=pins | {"TX": "TXD0", "RX": "RXD0", "RST": "EN"},
+        input_only=frozenset({"EN"}),
+        code_names={"43": "TX", "44": "RX"},
+        notice="Se supone que la placa ESP32-S3 lleva el módulo ESP32-S3-WROOM-1. "
+        "Comprueba la tuya.",
+    )
+
+
 BOARDS: Mapping[str, Board] = {
     "wokwi-arduino-uno": _avr("ATmega328P", _UNO, "C0 C1 C2 C3 C4 C5"),
     "wokwi-arduino-nano": _avr("ATmega328P", _UNO, "C0 C1 C2 C3 C4 C5", "ADC6 ADC7"),
@@ -90,5 +108,6 @@ BOARDS: Mapping[str, Board] = {
     "wokwi-esp32-devkit-v1": _esp32(
         "D", "VIN", {"RX2": "IO16", "TX2": "IO17", "RX0": "RXD0", "TX0": "TXD0"}
     ),
+    "board-esp32-s3-devkitc-1": _esp32_s3(),
     "board-esp32-devkit-c-v4": _esp32("", "5V", {"RX": "RXD0", "TX": "TXD0"}),
 }

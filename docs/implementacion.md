@@ -118,11 +118,13 @@ Dos fuentes de igual tensión en paralelo no se marcan como cortocircuito, pero 
 
 ### HG002 — Tensión excesiva en un pin
 
-- **Falla:** en una red, una fuente activa supera el `max_voltage_v` de otro pin.
+- **Falla:**
+  - en una red, una fuente activa supera el `max_voltage_v` de otro pin;
+  - una entrada solo llega, a través de resistencias, a fuentes que superan su máximo. Sin otro camino no circula corriente y la entrada queda a esa tensión.
 - **No concluyente**, si puede haber exceso y falta un dato:
   - no se conoce el máximo de un `input`, `gpio` o `unknown` conectado a un pin que entrega o puede entregar tensión;
   - un `gpio` en modo `unknown` podría entregar una tensión superior al máximo de otro pin, o no se conoce su tensión;
-  - el pin llega a una fuente de tensión mayor a través de un componente, como una resistencia de *pull-up*. Esta versión no calcula ese caso.
+  - el pin llega a una fuente de tensión mayor a través de otros componentes, o de un divisor. Esta versión no calcula ese caso.
 - **Gravedad:** crítica.
 
 ### HG003 — LED sin limitación de corriente
@@ -132,6 +134,18 @@ Dos fuentes de igual tensión en paralelo no se marcan como cortocircuito, pero 
 - **Gravedad:** alta.
 
 Una resistencia en serie evita esta falla, pero la regla no comprueba todavía si su valor es adecuado. El informe debe decirlo.
+
+### HG004 — Tierra común
+
+- **Falla:** nunca. Dos tierras separadas pueden ser intencionales.
+- **No concluyente:** dos o más componentes con conexiones tienen su tierra en redes distintas o sin conectar.
+- **Gravedad:** alta.
+
+### HG005 — Bobina sin diodo de protección
+
+- **Falla:** una bobina va de una fuente al colector de un NPN con el emisor a tierra, y nada más toca el colector; o su diodo está al revés.
+- **No concluyente:** la bobina no tiene diodo en paralelo, pero hay otra pieza que podría protegerla o no se sabe qué la controla. También si un NPN activa una pieza `other`, que podría ser una bobina.
+- **Gravedad:** alta.
 
 ### Veredicto
 
@@ -153,7 +167,7 @@ Primer lote: ESP32-WROOM-32 (v3.8) y ATmega2560 (DS40002211A), con valores tomad
 
 - [x] Paquete, archivo de bloqueo, pytest, Ruff e integración continua.
 - [x] Contrato del circuito y conversión al dominio.
-- [x] HG001, HG002 y HG003.
+- [x] HG001, HG002 y HG003. Después se añadieron HG004 y HG005.
 - [x] Comando `hardwareguard check circuito.json`, con salida legible y JSON.
 - [x] Circuitos de prueba.
 

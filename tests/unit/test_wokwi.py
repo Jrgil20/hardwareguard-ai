@@ -166,6 +166,23 @@ def test_unknown_parts_are_kept_and_inconclusive() -> None:
     assert any("dht" in notice for notice in project.notices)
 
 
+def test_real_project_with_esp32_s3_and_relay() -> None:
+    # Diagrama de https://github.com/Jrgil20/watchdog-cadena-frio (MIT), del mismo autor.
+    raw = (Path(__file__).parents[1] / "data" / "watchdog_cadena_frio.json").read_bytes()
+    code = "#define PIN_RELE 45\nvoid setup() { pinMode(PIN_RELE, OUTPUT); }"
+    project = import_project(archive({"diagram.json": raw, "sketch.ino": code}))
+
+    result = review(project)
+
+    assert result.assessment.verdict is Verdict.INCONCLUSIVE
+    assert len(result.assessment.findings) <= 10
+    assert pin(project, "esp.IO45")["mode"] == "output"
+    assert {c.pin for c in result.citations} >= {"esp.3V3", "esp.IO45", "esp.IO46"}
+    # Los 5 V del contacto no llegan a la señal que activa la bobina.
+    contacts = {net for net, pins in nets(project).items() if "relay1_contacto.NC" in pins}
+    assert not any(contacts & set(f.nets) for f in result.assessment.findings)
+
+
 def test_supply_voltage_is_asked_not_invented(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -199,12 +216,12 @@ def test_only_unambiguous_modes_are_read(code: str, expected: dict[str, str]) ->
 
 
 def test_board_pins_exist_in_the_catalog() -> None:
-    # El catálogo explica por qué IO16 e IO17 no tienen límite.
+    # El catálogo explica por qué estos pines no tienen límite.
     for board in BOARDS.values():
         entry = load_catalog().find(board.part)
         assert entry is not None
         missing = {name for name in board.pins.values() if entry.limit_for(name) is None}
-        assert missing <= {"IO16", "IO17"}
+        assert missing <= {"IO16", "IO17"} | {f"IO{n}" for n in (35, 36, 37, 47, 48)}
 
 
 @pytest.mark.parametrize(

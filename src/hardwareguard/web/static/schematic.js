@@ -8,12 +8,16 @@ const RAIL = 34;
 const LEFT = 136;
 const BODY = 118;
 
+const diode = (x, y) => [
+  svg("path", { d: `M${x - 24} ${y}h16M${x + 8} ${y}h16M${x + 8} ${y - 9}v18`, class: "symbol" }),
+  svg("path", { d: `M${x - 8} ${y - 9}v18l16 -9z`, class: "symbol solid" }),
+];
+
 const SYMBOLS = {
   resistor: (x, y) => [svg("path", { d: `M${x - 28} ${y}h8l4 -8l8 16l8 -16l8 16l8 -16l4 8h8`, class: "symbol" })],
-  led: (x, y) => [
-    svg("path", { d: `M${x - 24} ${y}h16M${x + 8} ${y}h16M${x + 8} ${y - 9}v18`, class: "symbol" }),
-    svg("path", { d: `M${x - 8} ${y - 9}v18l16 -9z`, class: "symbol solid" }),
-  ],
+  led: diode,
+  diode,
+  coil: (x, y) => [svg("path", { d: `M${x - 28} ${y}h8${"a5 5 0 0 1 10 0".repeat(4)}h8`, class: "symbol" })],
   supply: (x, y) => [svg("path", { d: `M${x - 24} ${y}h20M${x - 4} ${y - 11}v22M${x + 4} ${y - 5}v10M${x + 4} ${y}h20`, class: "symbol" })],
 };
 

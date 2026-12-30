@@ -20,9 +20,10 @@ Prefiere el ZIP: incluye el programa, que dice qué pines son salidas. El archiv
 
 | En Wokwi | Aquí |
 | --- | --- |
-| Arduino Uno, Nano y Mega; ESP32 DevKit v1 y DevKitC v4 | Alimentación USB y chip, con límites del datasheet |
+| Arduino Uno, Nano y Mega; ESP32 DevKit v1, DevKitC v4 y ESP32-S3-DevKitC-1 | Alimentación USB y chip, con límites del datasheet |
 | LED, LED RGB y resistencia | Lo mismo; un RGB son tres LED |
 | Pulsador, interruptor, potenciómetro y zumbador | Componente pasivo |
+| Módulo de relé | Dos componentes: la bobina, sin datos eléctricos, y los contactos |
 | Protoboard | Se unen los pines de cada columna y de cada línea + y − |
 | Otras placas, sensores y pantallas | Se conservan sin datos eléctricos; el resultado puede ser no concluyente |
 
@@ -34,7 +35,7 @@ Al abrir el proyecto se muestra una lista con lo que debes comprobar:
 
 - la placa se alimenta por USB;
 - las líneas + y − de la protoboard no están cortadas por la mitad;
-- la placa ESP32 lleva el módulo ESP32-WROOM-32;
+- la placa ESP32 lleva el módulo ESP32-WROOM-32, o ESP32-S3-WROOM-1 si es una S3;
 - el modo de cada pin es el que escribe `pinMode`. Solo se usa si el pin es un número o un nombre que nunca cambia. En los demás casos, elígelo tú.
 
 Revisar el proyecto de Wokwi **no comprueba el montaje físico**: un cable puede quedar en otro agujero.

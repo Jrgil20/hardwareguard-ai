@@ -54,6 +54,20 @@ _GUIDANCE = {
         "Coloca una resistencia en serie con el LED. Calcula su valor con la tensión de "
         "alimentación, la caída de tensión del LED y la corriente que indica su datasheet.",
     ),
+    "HG004": Guidance(
+        "HG004",
+        "Una tensión se mide respecto a una tierra. Si dos equipos no la comparten, la señal "
+        "entre ellos puede fallar o dañar un pin.",
+        "Une con un cable el GND de cada placa y de cada fuente, salvo que el circuito use "
+        "aislamiento a propósito.",
+    ),
+    "HG005": Guidance(
+        "HG005",
+        "Al apagar una bobina, como la de un relé o un motor, aparece un pico de tensión que "
+        "puede destruir el transistor que la controla.",
+        "Coloca un diodo, como el 1N4007, en paralelo con la bobina y con la banda (cátodo) hacia "
+        "el positivo. Si el relé ya trae uno dentro, añádelo al circuito como componente.",
+    ),
 }
 
 

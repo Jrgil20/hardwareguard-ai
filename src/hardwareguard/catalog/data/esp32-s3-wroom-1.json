@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "part": "ESP32-S3-WROOM-1",
+  "manufacturer": "Espressif Systems",
+  "document": {
+    "title": "ESP32-S3-WROOM-1 & ESP32-S3-WROOM-1U Datasheet",
+    "revision": "v1.8",
+    "url": "https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf",
+    "sha256": "27d71971da07c280c6068d08c74720d1a25b8f20cf8494dc1765bdd28d40d435",
+    "retrieved": "2026-12-30"
+  },
+  "notes": [
+    "IO47 e IO48 no tienen límite en el catálogo: en los módulos N16R16V trabajan a 1,8 V.",
+    "IO35, IO36 e IO37 no tienen límite en el catálogo: con PSRAM octal están ocupados por la memoria."
+  ],
+  "limits": [
+    {
+      "kind": "fixed",
+      "pins": [
+        "3V3"
+      ],
+      "max_v": 3.6,
+      "rating": "absolute_maximum",
+      "condition": "Respecto a GND.",
+      "page": 27,
+      "section": "Tabla 6-1, Absolute Maximum Ratings",
+      "quote": "VDD33 Powersupplyvoltage –0.3 3.6 V"
+    },
+    {
+      "kind": "relative",
+      "pins": [
+        "IO0",
+        "IO1",
+        "IO2",
+        "IO3",
+        "IO4",
+        "IO5",
+        "IO6",
+        "IO7",
+        "IO8",
+        "IO9",
+        "IO10",
+        "IO11",
+        "IO12",
+        "IO13",
+        "IO14",
+        "IO15",
+        "IO16",
+        "IO17",
+        "IO18",
+        "IO19",
+        "IO20",
+        "IO21",
+        "IO38",
+        "IO39",
+        "IO40",
+        "IO41",
+        "IO42",
+        "IO45",
+        "IO46",
+        "TXD0",
+        "RXD0"
+      ],
+      "supply_pin": "3V3",
+      "offset_v": 0.3,
+      "rating": "operating",
+      "condition": "Tensión de entrada en nivel alto; tabla dada a 3,3 V y 25 °C.",
+      "page": 27,
+      "section": "Tabla 6-3, DC Characteristics, V_IH",
+      "quote": "V High-levelinputvoltage 0.75×VDD — VDD +0.3 V"
+    },
+    {
+      "kind": "relative",
+      "pins": [
+        "EN"
+      ],
+      "supply_pin": "3V3",
+      "offset_v": 0.3,
+      "rating": "operating",
+      "condition": "Tensión que libera el reinicio; tabla dada a 3,3 V y 25 °C.",
+      "page": 28,
+      "section": "Tabla 6-3, DC Characteristics, V_IH_nRST",
+      "quote": "V 0.75×VDD — VDD +0.3 V"
+    }
+  ]
+}

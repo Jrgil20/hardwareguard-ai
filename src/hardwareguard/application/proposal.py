@@ -13,6 +13,9 @@ _KINDS = {
     ComponentKind.RESISTOR: "resistencia",
     ComponentKind.LED: "LED",
     ComponentKind.MICROCONTROLLER: "microcontrolador",
+    ComponentKind.NPN: "transistor NPN",
+    ComponentKind.DIODE: "diodo",
+    ComponentKind.COIL: "bobina",
     ComponentKind.OTHER: "otro",
 }
 

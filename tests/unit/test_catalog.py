@@ -33,7 +33,12 @@ def maximum(result: Review, pin: str) -> float | None:
 
 
 def test_catalog_contains_first_batch() -> None:
-    assert load_catalog().parts() == ("ATmega2560", "ATmega328P", "ESP32-WROOM-32")
+    assert load_catalog().parts() == (
+        "ATmega2560",
+        "ATmega328P",
+        "ESP32-S3-WROOM-1",
+        "ESP32-WROOM-32",
+    )
     assert load_catalog().find("esp32-wroom-32") is load_catalog().find("ESP32-WROOM-32")
     assert load_catalog().find("ESP32") is None
 

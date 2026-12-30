@@ -394,7 +394,7 @@ def render(presentation: Presentation) -> str:
             )
             lines.append(f"  Valores: {'; '.join(values)}")
         if finding.missing:
-            lines.append(f"  Falta: {'; '.join(finding.missing)}")
+            lines.append(f"  Falta: {_summary(finding.missing)}")
         if help_text := guidance.pop(finding.rule_id, None):
             lines += [f"  Por qué importa: {help_text.why}", f"  Qué hacer: {help_text.how_to_fix}"]
     if presentation.hidden_findings:
@@ -420,6 +420,15 @@ def render(presentation: Presentation) -> str:
         "  - Es una ayuda, no una garantía de que el circuito sea seguro.",
     ]
     return "\n".join(lines)
+
+
+def _summary(missing: tuple[str, ...]) -> str:
+    """Agrupa datos del mismo tipo: «tensión máxima de A, B» en vez de repetirlo."""
+    groups: dict[str, list[str]] = {}
+    for item in missing:
+        what, _, pin = item.rpartition(" ")
+        groups.setdefault(what, []).append(pin)
+    return "; ".join(f"{what} {', '.join(pins)}" for what, pins in groups.items())
 
 
 def _printable(text: str) -> str:
