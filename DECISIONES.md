@@ -20,6 +20,8 @@ Al perder ese cómputo se replanteó la implementación: menos modelos locales, 
 
 Los requisitos del curso ya no obligan. Los [requisitos originales](docs/historico/requisitos-curso.md) se conservan como antecedente. Cada componente debe justificarse por su utilidad.
 
+Los seis pilares del curso tampoco son obligatorios, pero sirven como [consideraciones transversales](docs/implementacion.md#consideraciones-transversales): ayudan a no olvidar un área. Que un pilar no se use es una respuesta válida si se explica por qué.
+
 ### D2 — Sin DGX Spark
 
 La Spark no se usa para desarrollar, entrenar, ejecutar ni demostrar el sistema.

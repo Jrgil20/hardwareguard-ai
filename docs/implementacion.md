@@ -173,6 +173,21 @@ Además:
 - las pruebas funcionan sin red ni claves;
 - la integración continua pasa.
 
+## Consideraciones transversales
+
+Los seis pilares del curso se usan como preguntas al planificar y cerrar cada etapa. **No son requisitos ni criterios de aceptación.**
+
+| Área | Pregunta útil | Respuesta actual |
+| --- | --- | --- |
+| Infraestructura | ¿Dónde corre, cuánto cuesta y qué pasa si falla? | Núcleo local; API solo para visión, con tope de gasto |
+| Visión | ¿Qué aporta la imagen y cómo se corrige un error? | Propone conexiones; la persona las confirma (etapa 5) |
+| Herramientas (MCP) | ¿Otro agente necesita usar esta función? | Todavía no; podría exponer la revisión del circuito más adelante |
+| Conocimiento (RAG) | ¿De dónde sale cada dato y se puede citar? | Catálogo con página del datasheet (etapa 2); búsqueda exacta antes que vectorial |
+| Ajuste fino (LoRA) | ¿Hay un fallo medido que solo se corrige entrenando? | No hay datos todavía; primero se evalúa el modelo base |
+| Seguridad | ¿Qué entrada no es confiable y qué puede salir del equipo? | Entrada validada desde la etapa 1; sanitización y proxy en la etapa 5 |
+
+La seguridad se revisa en todas las etapas. Las demás áreas solo se aplican cuando aportan algo.
+
 ## Etapas siguientes
 
 La **etapa 4** debe probar, con una API simulada, que nunca se hace una llamada sin presupuesto. El tope inicial es cero.
