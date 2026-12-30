@@ -25,8 +25,10 @@ def test_page_and_assets_load(client: TestClient) -> None:
 
     assert page.status_code == 200
     assert "default-src 'none'" in page.headers["content-security-policy"]
-    assert client.get("/static/app.js").status_code == 200
-    assert client.get("/static/style.css").status_code == 200
+    assert "font-src 'self'" in page.headers["content-security-policy"]
+    files = ("app", "camera", "circuit", "dom", "editor", "report", "schematic")
+    for path in [*(f"{name}.js" for name in files), "style.css", "fonts/atkinson-next.woff2"]:
+        assert client.get(f"/static/{path}").status_code == 200, path
 
 
 def test_every_example_can_be_reviewed(client: TestClient) -> None:

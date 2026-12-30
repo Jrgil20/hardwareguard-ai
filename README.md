@@ -4,6 +4,8 @@ Asistente open source que revisa circuitos con una cámara mientras los armas. S
 
 > **Estado: prototipo sin conexión.** Funcionan la revisión de circuitos, la interfaz web y una sesión de cámara **simulada**. Todavía no interpreta fotos reales: no hay ninguna API de visión conectada, ni se ha probado con una cámara física.
 
+![Esquema de un circuito con la señal de 5 V hacia un ESP32 marcada en rojo y el resultado a la derecha](docs/img/interfaz.png)
+
 ## Probarlo
 
 Necesitas [uv](https://docs.astral.sh/uv/). La sesión simulada usa también [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) para tapar textos. No hacen falta cámara ni claves de API.
@@ -92,4 +94,4 @@ El alcance inicial son montajes de baja tensión en protoboard. No debe usarse p
 
 ## Licencia
 
-[Apache-2.0](LICENSE).
+[Apache-2.0](LICENSE). La interfaz incluye las tipografías Atkinson Hyperlegible Next y Mono, con licencia [OFL-1.1](src/hardwareguard/web/static/fonts/OFL-next.txt).

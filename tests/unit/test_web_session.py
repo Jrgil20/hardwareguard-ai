@@ -68,6 +68,17 @@ def test_full_flow_reaches_the_rules(client: TestClient) -> None:
     assert step(client, circuit)["status"] == "watching"
 
 
+def test_estimate_matches_what_a_review_reserves(client: TestClient) -> None:
+    cost = client.get("/api/session/estimate").json()["tokens"]
+
+    start(client, limit=cost - 1)
+    authorize(client)
+    assert step(client)["status"] == "budget_blocked"
+    start(client, limit=cost)
+    authorize(client)
+    assert step(client)["status"] == "reviewed"
+
+
 def test_zero_budget_spends_nothing(client: TestClient) -> None:
     start(client, limit=0)
     authorize(client)

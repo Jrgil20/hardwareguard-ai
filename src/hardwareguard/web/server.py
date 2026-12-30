@@ -37,7 +37,8 @@ _EXAMPLES = {
 _HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
-        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        "connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
+        "frame-ancestors 'none'"
     ),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
@@ -150,6 +151,9 @@ def session_routes(panel: SessionPanel) -> list[Route]:
         except SessionError as reason:
             return error(str(reason), 409)
 
+    async def estimate(request: Request) -> Response:
+        return JSONResponse(panel.estimate())
+
     async def action(request: Request) -> Response:
         name = request.path_params["action"]
         if name not in panel.actions:
@@ -166,6 +170,7 @@ def session_routes(panel: SessionPanel) -> list[Route]:
 
     return [
         Route("/api/session/frame", frame),
+        Route("/api/session/estimate", estimate),
         Route("/api/session/{action}", action, methods=["POST"]),
     ]
 
