@@ -15,8 +15,9 @@ from hardwareguard.catalog import CatalogEntry, load_catalog
 from hardwareguard.contracts.circuit import parse_circuit
 from hardwareguard.domain.findings import Verdict
 
-FIXTURE = json.loads((Path(__file__).parents[1] / "fixtures/mega_a_esp32.json").read_text("utf-8"))
-DATA = Path(__file__).parents[2] / "src/hardwareguard/catalog/data"
+ROOT = Path(__file__).parents[2] / "src/hardwareguard"
+FIXTURE = json.loads((ROOT / "examples/mega_a_esp32.json").read_text("utf-8"))
+DATA = ROOT / "catalog/data"
 
 
 def review(data: dict[str, Any]) -> Review:

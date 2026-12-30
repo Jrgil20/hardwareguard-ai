@@ -31,10 +31,11 @@ src/hardwareguard/
 ├── catalog/      # límites de componentes y sus citas
 ├── application/  # casos de uso, perfiles y presupuesto
 ├── adapters/     # cámara, visión, almacenamiento
+├── web/          # interfaz local
+├── examples/     # circuitos en JSON
 └── cli.py
 tests/
 ├── unit/
-├── fixtures/     # circuitos en JSON
 └── security/
 ```
 

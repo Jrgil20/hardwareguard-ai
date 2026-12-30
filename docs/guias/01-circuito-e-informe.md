@@ -6,14 +6,14 @@ Al terminar podrás revisar tu propio circuito desde la terminal. No necesitas c
 
 ```bash
 uv sync
-uv run hardwareguard check tests/fixtures/mega_a_esp32.json
+uv run hardwareguard check src/hardwareguard/examples/mega_a_esp32.json
 ```
 
 El resultado debe ser `FALLA`: una salida de 5 V llega a un pin del ESP32 que admite 3,6 V.
 
 ## 2. Haz la lista de componentes
 
-Copia `tests/fixtures/led_con_resistencia.json` y cambia los componentes. Cada uno lleva un `id` propio, un tipo (`kind`) y sus pines.
+Copia `src/hardwareguard/examples/led_con_resistencia.json` y cambia los componentes. Cada uno lleva un `id` propio, un tipo (`kind`) y sus pines.
 
 | `kind` | Pines que exige |
 | --- | --- |

@@ -12,7 +12,7 @@ Necesitas [uv](https://docs.astral.sh/uv/). No hacen falta cámara ni claves de 
 
 ```bash
 uv sync
-uv run hardwareguard check tests/fixtures/led_sin_resistencia.json
+uv run hardwareguard check src/hardwareguard/examples/led_sin_resistencia.json
 ```
 
 Añade `--json` para obtener el informe en JSON. El código de salida es `0` sin fallas detectadas, `1` con falla, `2` si la entrada no es válida y `3` si el resultado no es concluyente.

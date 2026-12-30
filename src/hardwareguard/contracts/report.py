@@ -6,6 +6,7 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict
 
+from hardwareguard.application.profiles import AssistanceLevel, Presentation
 from hardwareguard.application.review import Review
 from hardwareguard.domain.findings import Outcome, Severity, Verdict
 
@@ -65,4 +66,30 @@ class ReportOutput(_Contract):
             limitations=assessment.limitations,
             citations=tuple(CitationOutput.model_validate(c) for c in review.citations),
             notices=review.notices,
+        )
+
+
+class GuidanceOutput(_Contract):
+    rule_id: str
+    why: str
+    how_to_fix: str
+
+
+class PresentationOutput(_Contract):
+    """Informe adaptado al nivel de ayuda elegido."""
+
+    level: AssistanceLevel
+    hidden_findings: int
+    guidance: tuple[GuidanceOutput, ...]
+    report: ReportOutput
+
+    @classmethod
+    def from_presentation(cls, presentation: Presentation) -> Self:
+        report = ReportOutput.from_review(presentation.review)
+        findings = tuple(FindingOutput.model_validate(f) for f in presentation.findings)
+        return cls(
+            level=presentation.level,
+            hidden_findings=presentation.hidden_findings,
+            guidance=tuple(GuidanceOutput.model_validate(g) for g in presentation.guidance),
+            report=report.model_copy(update={"findings": findings}),
         )

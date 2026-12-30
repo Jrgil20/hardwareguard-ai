@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HardwareGuard AI</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip" href="#resultado">Ir al resultado</a>
+  <header>
+    <h1>HardwareGuard</h1>
+    <label>Ayuda
+      <select id="level">
+        <option value="beginner">Principiante</option>
+        <option value="intermediate" selected>Intermedio</option>
+        <option value="expert">Experto</option>
+      </select>
+    </label>
+  </header>
+  <main>
+    <section aria-labelledby="circuit-title">
+      <div class="bar">
+        <h2 id="circuit-title">Circuito</h2>
+        <label>Ejemplo
+          <select id="example"></select>
+        </label>
+        <button type="button" id="open">Abrir JSON</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+        <button type="button" id="save">Guardar JSON</button>
+      </div>
+      <p class="hint">Los pines con la misma red están unidos. Corrige lo que no coincida con tu montaje.</p>
+      <div id="components"></div>
+      <form id="add" class="bar">
+        <label>Añadir
+          <select id="add-kind">
+            <option value="supply">Fuente</option>
+            <option value="resistor">Resistencia</option>
+            <option value="led">LED</option>
+            <option value="microcontroller">Microcontrolador</option>
+            <option value="other">Otro</option>
+          </select>
+        </label>
+        <button>Añadir componente</button>
+      </form>
+    </section>
+    <section id="resultado" aria-labelledby="result-title" tabindex="-1">
+      <div class="bar">
+        <h2 id="result-title">Resultado</h2>
+        <button type="button" id="review" class="primary">Revisar circuito</button>
+      </div>
+      <p id="stale" class="stale" role="status" hidden></p>
+      <div id="report" aria-live="polite"></div>
+    </section>
+  </main>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

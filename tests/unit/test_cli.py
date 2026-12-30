@@ -9,7 +9,7 @@ import pytest
 
 from hardwareguard.cli import main
 
-FIXTURES = Path(__file__).parents[1] / "fixtures"
+FIXTURES = Path(__file__).parents[2] / "src/hardwareguard/examples"
 
 
 @pytest.mark.parametrize(

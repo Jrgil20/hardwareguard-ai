@@ -13,7 +13,9 @@ import pytest
 from hardwareguard.contracts.circuit import InvalidCircuitError, parse_circuit
 
 ROOT = Path(__file__).parents[2]
-VALID = json.loads((ROOT / "tests/fixtures/led_con_resistencia.json").read_text("utf-8"))
+VALID = json.loads(
+    (ROOT / "src/hardwareguard/examples/led_con_resistencia.json").read_text("utf-8")
+)
 
 
 def encoded(data: Any) -> bytes:
