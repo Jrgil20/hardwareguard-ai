@@ -9,6 +9,7 @@
 
 ## Historial
 
+- **2026-12-30:** demo sin clave que corre en el navegador, probada en Chromium y sin publicar.
 - **2026-12-30:** la clave del entorno exige indicar su dirección en `HARDWAREGUARD_API_URL`.
 - **2026-12-30:** la web local exige un enlace secreto en cada inicio.
 - **2026-12-30:** cámaras USB, integradas y de red, con reconexión, avisos de calidad y medición.

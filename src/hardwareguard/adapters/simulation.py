@@ -14,9 +14,11 @@ import numpy as np
 
 from hardwareguard.application.budget import Cost
 from hardwareguard.application.observation import Frame
-from hardwareguard.application.vision import SanitizedImage, VisionResult
+from hardwareguard.application.vision import Rect, SanitizedImage, VisionResult
 from hardwareguard.contracts.vision import parse_proposal
 from hardwareguard.domain.circuit import Circuit
+
+from .sanitizer import Word
 
 _SUPPLY = {
     "id": "PS1",
@@ -130,6 +132,17 @@ class SimulatedVisionProvider:
     def propose(self, image: SanitizedImage, known: Circuit) -> VisionResult:
         raw = json.dumps(_RESPONSES[self._bench.response]).encode()
         return VisionResult(parse_proposal(raw), Cost(tokens=1100, micro_usd=2200))
+
+
+class SimulatedTextReader:
+    """Encuentra la nota amarilla dibujada por su color. No lee texto: solo sirve aquí."""
+
+    def read(self, image: np.ndarray) -> list[Word]:
+        note = cv2.inRange(image, np.array((130, 225, 240)), np.array((150, 245, 255)))
+        x, y, width, height = cv2.boundingRect(note)
+        if not width:
+            return []
+        return [Word("PROYECTO SECRETO", Rect(x, y, width, height), 100)]
 
 
 def _draw(scene: _Scene) -> np.ndarray:

@@ -1,0 +1,7 @@
+/* La demo no tiene ajustes, fotos ni cámara. */
+[data-demo] :is(#view-settings, #sources, #photo-field, #camera-field) { display: none; }
+.demo-notice { padding: 10px 24px; background: var(--ok-bg); border-bottom: 1px solid var(--line); }
+#demo-status { font-weight: 600; }
+#demo-status:empty { display: none; }
+@media (max-width: 560px) { .demo-notice { padding: 10px 16px; } }
+body:not([data-view="camera"]) .demo-simulated { display: none; }
