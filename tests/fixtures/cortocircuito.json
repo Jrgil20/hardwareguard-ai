@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "components": [
+    {
+      "id": "PS1",
+      "kind": "supply",
+      "pins": [
+        {
+          "id": "POS",
+          "role": "source",
+          "voltage_v": 5.0
+        },
+        {
+          "id": "GND",
+          "role": "ground"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "N1",
+      "pins": [
+        "PS1.POS",
+        "PS1.GND"
+      ]
+    }
+  ]
+}

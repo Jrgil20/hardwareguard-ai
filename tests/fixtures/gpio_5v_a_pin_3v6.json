@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "components": [
+    {
+      "id": "U1",
+      "kind": "microcontroller",
+      "pins": [
+        {
+          "id": "D2",
+          "role": "gpio",
+          "voltage_v": 5.0,
+          "max_voltage_v": 5.5,
+          "mode": "output"
+        }
+      ]
+    },
+    {
+      "id": "U2",
+      "kind": "microcontroller",
+      "pins": [
+        {
+          "id": "IO4",
+          "role": "gpio",
+          "voltage_v": 3.3,
+          "max_voltage_v": 3.6,
+          "mode": "input"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "N1",
+      "pins": [
+        "U1.D2",
+        "U2.IO4"
+      ]
+    }
+  ]
+}

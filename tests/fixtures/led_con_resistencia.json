@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "components": [
+    {
+      "id": "PS1",
+      "kind": "supply",
+      "pins": [
+        {
+          "id": "POS",
+          "role": "source",
+          "voltage_v": 5.0
+        },
+        {
+          "id": "GND",
+          "role": "ground"
+        }
+      ]
+    },
+    {
+      "id": "R1",
+      "kind": "resistor",
+      "resistance_ohm": 330,
+      "pins": [
+        {
+          "id": "1",
+          "role": "passive"
+        },
+        {
+          "id": "2",
+          "role": "passive"
+        }
+      ]
+    },
+    {
+      "id": "D1",
+      "kind": "led",
+      "pins": [
+        {
+          "id": "A",
+          "role": "anode"
+        },
+        {
+          "id": "K",
+          "role": "cathode"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "N1",
+      "pins": [
+        "PS1.POS",
+        "R1.1"
+      ]
+    },
+    {
+      "id": "N2",
+      "pins": [
+        "R1.2",
+        "D1.A"
+      ]
+    },
+    {
+      "id": "N3",
+      "pins": [
+        "D1.K",
+        "PS1.GND"
+      ]
+    }
+  ]
+}

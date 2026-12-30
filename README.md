@@ -2,13 +2,26 @@
 
 Asistente open source que revisa circuitos con una cámara mientras los armas. Señala errores eléctricos y justifica cada hallazgo con una regla y, cuando corresponde, con el datasheet del componente.
 
-> **Estado: en diseño.** Todavía no hay código ejecutable. Este documento describe lo que se va a construir.
+> **Estado: etapa 1.** Ya se puede revisar un circuito descrito en JSON desde la terminal. La cámara, la visión, el informe gráfico y el catálogo de componentes todavía no existen.
+
+## Probarlo
+
+Necesitas [uv](https://docs.astral.sh/uv/). No hacen falta cámara ni claves de API.
+
+```bash
+uv sync
+uv run hardwareguard check tests/fixtures/led_sin_resistencia.json
+```
+
+Añade `--json` para obtener el informe en JSON. El código de salida es `0` sin fallas detectadas, `1` con falla, `2` si la entrada no es válida y `3` si el resultado no es concluyente.
+
+El formato del circuito está en el [plan de implementación](docs/implementacion.md#formato-del-circuito-versión-1).
 
 ## Qué hará
 
 - Seguir el montaje con una cámara conectada durante toda la sesión.
 - Proponer los componentes y las conexiones que ve, para que los confirmes.
-- Detectar, en la primera versión, tres errores:
+- Detectar tres errores, ya disponibles para circuitos en JSON:
   - cortocircuito entre alimentaciones o entre alimentación y tierra;
   - tensión superior a la que admite un pin, como 5 V en una entrada de 3,3 V;
   - LED conectado sin resistencia limitadora.
@@ -27,7 +40,7 @@ informe ← reglas y datasheets ← circuito confirmado ← tu corrección
 3. La API propone conexiones. Tú las confirmas o corriges.
 4. El veredicto lo dan reglas deterministas, nunca un modelo. El mismo circuito confirmado produce siempre el mismo resultado.
 
-El núcleo también aceptará un circuito en JSON y funcionará sin cámara, conexión ni claves de API.
+El núcleo también acepta un circuito en JSON y funciona sin cámara, conexión ni claves de API.
 
 ## Tú eliges la ayuda y el gasto
 
@@ -50,7 +63,7 @@ El alcance inicial son montajes de baja tensión en protoboard. No debe usarse p
 
 | Etapa | Resultado | Necesita API |
 | --- | --- | --- |
-| 1 | Circuito en JSON y tres reglas con pruebas | No |
+| 1 (actual) | Circuito en JSON y tres reglas con pruebas | No |
 | 2 | Límites de componentes con cita al datasheet | No |
 | 3 | Informe, corrección manual y perfiles de ayuda | No |
 | 4 | Cámara, detección de cambios y presupuesto con API simulada | No |

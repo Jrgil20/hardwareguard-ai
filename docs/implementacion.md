@@ -85,7 +85,7 @@ Una **red** (`net`) agrupa todos los pines unidos eléctricamente. Los cables no
 Campos de un pin:
 
 - `role`: `source`, `ground`, `gpio`, `input`, `passive`, `anode`, `cathode` o `unknown`.
-- `voltage_v`: tensión que entrega. Obligatoria en `source`; en `gpio`, la tensión de su nivel alto si se conoce.
+- `voltage_v`: tensión positiva que entrega. Obligatoria en `source`; en `gpio`, la tensión de su nivel alto si se conoce.
 - `max_voltage_v`: máximo absoluto que admite, si se conoce.
 - `mode`: solo en `gpio`; `input`, `output` o `unknown`. Por defecto, `unknown`.
 
@@ -97,14 +97,14 @@ La propuesta de la API de visión usa **otro formato**, con confianza por elemen
 
 ## Reglas iniciales
 
-Todas las tensiones usan la misma tierra. Las tierras aisladas no se admiten en esta versión.
+Todas las tensiones usan la misma tierra. Las tierras aisladas y las tensiones negativas no se admiten en esta versión.
 
-**Fuente activa** significa un pin `source`, un `ground` (0 V) o un `gpio` en modo `output` (se considera su nivel alto).
+**Fuente activa** significa un pin `source`, un `ground` (0 V) o un `gpio` en modo `output`. Un GPIO de salida puede estar en nivel alto o bajo; cada regla usa el caso más desfavorable.
 
 ### HG001 — Cortocircuito de alimentación
 
 - **Falla:** una red une un `source` con un `ground`, o dos `source` de tensión distinta.
-- **No concluyente:** la red une un `source` o `ground` con un pin `unknown`.
+- **No concluyente:** la red une un `source` o `ground` con un pin `unknown`, con un `gpio` de salida o con un `gpio` sin modo definido; o une dos salidas. El resultado depende del programa.
 - **Gravedad:** crítica.
 
 Dos fuentes de igual tensión en paralelo no se marcan como cortocircuito, pero quedan fuera de lo que esta regla garantiza.
@@ -113,14 +113,14 @@ Dos fuentes de igual tensión en paralelo no se marcan como cortocircuito, pero 
 
 - **Falla:** en una red, una fuente activa supera el `max_voltage_v` de otro pin.
 - **No concluyente**, si puede haber exceso y falta un dato:
-  - no se conoce el máximo de un `input` o `gpio` conectado a una fuente activa positiva;
+  - no se conoce el máximo de un `input`, `gpio` o `unknown` conectado a un pin que entrega o puede entregar tensión;
   - un `gpio` en modo `unknown` podría entregar una tensión superior al máximo de otro pin, o no se conoce su tensión;
   - el pin llega a una fuente de tensión mayor a través de un componente, como una resistencia de *pull-up*. Esta versión no calcula ese caso.
 - **Gravedad:** crítica.
 
 ### HG003 — LED sin limitación de corriente
 
-- **Falla:** el ánodo está directamente en la red de una fuente activa positiva y el cátodo directamente en la de otra de menor tensión, incluida la tierra.
+- **Falla:** el ánodo está directamente en la red de una fuente activa positiva y el cátodo directamente en la de otra de menor tensión, incluidas la tierra y una salida GPIO, que puede estar en nivel bajo.
 - **No concluyente:** esa conexión directa depende de un `gpio` en modo `unknown`, o el camino pasa por un componente cuya limitación de corriente se desconoce.
 - **Gravedad:** alta.
 
@@ -132,7 +132,7 @@ Una resistencia en serie evita esta falla, pero la regla no comprueba todavía s
 2. Si no, y alguna queda no concluyente: **no concluyente**.
 3. Si no: **sin fallas detectadas**, con la lista de reglas aplicadas.
 
-Un circuito sin componentes o sin redes es no concluyente. Un pin sin conectar se informa como aviso y no cambia el veredicto.
+Un circuito sin componentes, sin redes o sin ninguna alimentación ni GPIO conectado es no concluyente. Un pin sin conectar se informa como aviso y no cambia el veredicto.
 
 Cada hallazgo incluye el código de la regla, los pines y redes implicados, los valores usados y qué dato falta, si falta alguno.
 
@@ -144,11 +144,11 @@ Primer lote: ESP32-WROOM-32 y ATmega2560. Los valores se tomarán del datasheet 
 
 ## Etapa 1: lista de trabajo
 
-- [ ] Paquete, archivo de bloqueo, pytest, Ruff e integración continua.
-- [ ] Contrato del circuito y conversión al dominio.
-- [ ] HG001, HG002 y HG003.
-- [ ] Comando `hardwareguard check circuito.json`, con salida legible y JSON.
-- [ ] Circuitos de prueba.
+- [x] Paquete, archivo de bloqueo, pytest, Ruff e integración continua.
+- [x] Contrato del circuito y conversión al dominio.
+- [x] HG001, HG002 y HG003.
+- [x] Comando `hardwareguard check circuito.json`, con salida legible y JSON.
+- [x] Circuitos de prueba.
 
 ### Criterios de aceptación
 

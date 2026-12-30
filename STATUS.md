@@ -1,8 +1,9 @@
 # Estado
 
-**Actualizado el 2026-12-30. Diseño listo para empezar la etapa 1; todavía no hay código.**
+**Actualizado el 2026-12-30. Etapa 1 implementada; pendiente de revisión independiente y de fusionar.**
 
-- **Siguiente paso:** formato JSON del circuito y reglas HG001, HG002 y HG003, según el [plan de implementación](docs/implementacion.md).
+- **Disponible:** `hardwareguard check`, con el formato JSON del circuito y las reglas HG001, HG002 y HG003.
+- **Siguiente paso:** etapa 2, límites de ESP32-WROOM-32 y ATmega2560 con cita a sus datasheets oficiales. Ver el [plan de implementación](docs/implementacion.md).
 - **No hace falta todavía:** cámara, GPU, API ni gasto en modelos.
 - **Pendiente de medir:** proveedor de visión, detección de cambios y costo por revisión.
 
