@@ -265,6 +265,8 @@ class _Converter:
             self._add_supply(part)
         elif part.type == "wokwi-gnd":
             self._component(part.id, "supply", [("GND", {"role": "ground"}, f"{part.id}:GND")])
+        elif part.type == "wokwi-relay-module":
+            self._add_relay(part, used)
         elif part.type in _PASSIVE:
             pins = [(pin, {"role": "passive"}, f"{part.id}:{pin}") for pin in used]
             self._component(part.id, "other", pins)
@@ -347,6 +349,21 @@ class _Converter:
     def _add_supply(self, part: _Part) -> None:
         self.notices.append(f"Wokwi no indica la tensión de {part.id}: escríbela.")
         self._component(part.id, "supply", [("VCC", {"role": "source"}, f"{part.id}:VCC")])
+
+    def _add_relay(self, part: _Part, used: list[str]) -> None:
+        """Los contactos están aislados de la bobina: son dos componentes."""
+        contacts = [pin for pin in used if pin in {"COM", "NC", "NO"}]
+        control = [pin for pin in used if pin not in contacts]
+        if contacts:
+            pins = [(pin, {"role": "passive"}, f"{part.id}:{pin}") for pin in contacts]
+            self._component(f"{part.id}_contacto", "other", pins)
+        if control:
+            roles = {"GND": "ground", "VCC": "input", "IN": "input"}
+            pins = [
+                (pin, {"role": roles.get(pin, "unknown")}, f"{part.id}:{pin}") for pin in control
+            ]
+            self._component(part.id, "other", pins)
+            self.unknown.append(part.id)
 
     def _add_unknown(self, part: _Part, used: list[str]) -> None:
         def role(pin: str) -> str:

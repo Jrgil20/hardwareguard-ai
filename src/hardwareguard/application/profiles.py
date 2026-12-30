@@ -54,6 +54,13 @@ _GUIDANCE = {
         "Coloca una resistencia en serie con el LED. Calcula su valor con la tensión de "
         "alimentación, la caída de tensión del LED y la corriente que indica su datasheet.",
     ),
+    "HG004": Guidance(
+        "HG004",
+        "Una tensión se mide respecto a una tierra. Si dos equipos no la comparten, la señal "
+        "entre ellos puede fallar o dañar un pin.",
+        "Une con un cable el GND de cada placa y de cada fuente, salvo que el circuito use "
+        "aislamiento a propósito.",
+    ),
 }
 
 

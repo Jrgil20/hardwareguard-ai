@@ -32,7 +32,7 @@ Se abre en tu navegador con un enlace secreto, que también aparece en la termin
 
 ### Tu proyecto de Wokwi
 
-Si primero simulas en [Wokwi](https://wokwi.com), pulsa **Abrir** y elige el ZIP de tu proyecto. Se convierten las placas Arduino Uno, Nano y Mega y las ESP32 más comunes, la protoboard y los modos de `pinMode`. Los sensores y pantallas se conservan, pero sin límites eléctricos. Ver la [guía 7](docs/guias/07-wokwi.md).
+Si primero simulas en [Wokwi](https://wokwi.com), pulsa **Abrir** y elige el ZIP de tu proyecto. Se convierten las placas Arduino Uno, Nano y Mega y las ESP32 y ESP32-S3 más comunes, la protoboard y los modos de `pinMode`. Los sensores y pantallas se conservan, pero sin límites eléctricos. Ver la [guía 7](docs/guias/07-wokwi.md).
 
 ### Tu agente de código
 
@@ -66,7 +66,8 @@ También hay `demo` (simulación en la terminal), `cameras` (busca cámaras y mi
   - cortocircuito entre alimentaciones o entre alimentación y tierra;
   - tensión superior a la que admite un pin, como 5 V en un ESP32;
   - LED conectado sin resistencia limitadora.
-- **Cita el datasheet** para los límites del ESP32-WROOM-32, el ATmega2560 y el ATmega328P.
+- **Avisa si faltan tierras por unir**, porque sin tierra común no se pueden comparar tensiones.
+- **Cita el datasheet** para los límites del ESP32-WROOM-32, el ESP32-S3-WROOM-1, el ATmega2560 y el ATmega328P.
 - **Responde** falla, sin fallas detectadas o no concluyente. Si falta un dato, no lo inventa.
 - **Avisa cuando el montaje cambió** desde la última revisión.
 - **Propone cambios en el circuito** a partir de una imagen, para que los confirmes.
@@ -107,7 +108,7 @@ El alcance inicial son montajes de baja tensión en protoboard. No debe usarse p
 
 | Etapa | Resultado | Estado |
 | --- | --- | --- |
-| 1 | Circuito en JSON y tres reglas | Hecha |
+| 1 | Circuito en JSON y primeras reglas | Hecha |
 | 2 | Límites de componentes con cita al datasheet | Hecha |
 | 3 | Informe, corrección manual y perfiles de ayuda | Hecha |
 | 4 | Cámara, detección de cambios y presupuesto | Hecha; falta ajustarla con una cámara real |

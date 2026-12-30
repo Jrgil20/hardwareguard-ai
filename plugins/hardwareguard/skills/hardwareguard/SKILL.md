@@ -26,7 +26,7 @@ Tú describes el circuito, la persona lo confirma y unas reglas deterministas da
 6. **Explica el resultado:** primero qué hacer, después el motivo y la cita del datasheet si la hay.
    - `fault`: que no conecte la corriente hasta corregirlo.
    - `inconclusive`: di qué dato falta y cómo conseguirlo.
-   - `no_faults_detected`: solo se buscaron tres errores; no significa que sea seguro.
+   - `no_faults_detected`: solo se buscaron los errores de `rules_applied`; no significa que sea seguro.
 
 ## Sin herramientas MCP
 
@@ -61,7 +61,9 @@ Códigos de salida: 0 sin fallas detectadas, 1 falla, 2 entrada no válida, 3 no
 }
 ```
 
-- `kind`: `supply`, `resistor`, `led`, `microcontroller` u `other`.
+- `kind`: `supply`, `resistor`, `led`, `microcontroller`, `npn` u `other`.
+- `npn` lleva los pines `B`, `C` y `E`, todos `passive`. Un PNP o un MOSFET va como `other`.
+- Un relé son dos componentes `other`: la bobina y los contactos. Avisa de que no se comprueba su diodo de protección.
 - `role`: `source`, `ground`, `gpio`, `input`, `passive`, `anode`, `cathode` o `unknown`.
 - `voltage_v` es obligatorio en `source` y opcional en `gpio`. `mode` (`input`, `output` o `unknown`) solo va en `gpio`.
 - `resistance_ohm` solo va en resistencias.

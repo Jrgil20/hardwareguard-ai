@@ -70,6 +70,26 @@ def button(name: str = "S1") -> Component:
     )
 
 
+def relay_driver(emitter: str) -> Circuit:
+    """Salida de 3,3 V que activa con un NPN una bobina alimentada a 5 V."""
+    pins = tuple(Pin(f"Q1.{name}", PinRole.PASSIVE) for name in "BCE")
+    return circuit(
+        supply(),
+        gpio("U1", PinMode.OUTPUT, volts=3.3, maximum=3.6),
+        resistor("R1"),
+        resistor("R9"),
+        button("K1"),
+        Component("Q1", ComponentKind.NPN, pins),
+        nets=[
+            ["U1.IO", "R1.1"],
+            ["R1.2", "Q1.B"],
+            ["PS1.POS", "K1.1"],
+            ["K1.2", "Q1.C"],
+            ["Q1.E", emitter],
+        ],
+    )
+
+
 def circuit(*components: Component, nets: list[list[str]]) -> Circuit:
     return Circuit(
         components, tuple(Net(f"N{i}", tuple(pins)) for i, pins in enumerate(nets, start=1))
@@ -107,11 +127,13 @@ CASES = {
         {("HG001", FAULT)},
     ),
     "5 V y 3,3 V unidos": (
-        circuit(supply(), supply("PS2", 3.3), nets=[["PS1.POS", "PS2.POS"]]),
+        circuit(
+            supply(), supply("PS2", 3.3), nets=[["PS1.POS", "PS2.POS"], ["PS1.GND", "PS2.GND"]]
+        ),
         {("HG001", FAULT)},
     ),
     "dos fuentes iguales": (
-        circuit(supply(), supply("PS2"), nets=[["PS1.POS", "PS2.POS"]]),
+        circuit(supply(), supply("PS2"), nets=[["PS1.POS", "PS2.POS"], ["PS1.GND", "PS2.GND"]]),
         set(),
     ),
     "salida unida a tierra": (
@@ -154,7 +176,47 @@ CASES = {
         circuit(
             supply(), resistor("R1"), input_pin(), nets=[["PS1.POS", "R1.1"], ["R1.2", "U9.IN"]]
         ),
+        {("HG002", FAULT)},
+    ),
+    "pull-up a 5 V con pulsador a tierra": (
+        circuit(
+            supply(),
+            resistor("R1"),
+            input_pin(),
+            button(),
+            nets=[["PS1.POS", "R1.1"], ["R1.2", "U9.IN", "S1.1"], ["S1.2", "PS1.GND"]],
+        ),
         {("HG002", UNSURE)},
+    ),
+    "divisor desde 5 V": (
+        circuit(
+            supply(),
+            resistor("R1"),
+            resistor("R2"),
+            input_pin(),
+            nets=[["PS1.POS", "R1.1"], ["R1.2", "U9.IN", "R2.1"], ["R2.2", "PS1.GND"]],
+        ),
+        {("HG002", UNSURE)},
+    ),
+    "pull-up a 5 V en un gpio sin modo": (
+        circuit(
+            supply(),
+            resistor("R1"),
+            gpio("U1", volts=3.3, maximum=3.6),
+            nets=[["PS1.POS", "R1.1"], ["R1.2", "U1.IO"]],
+        ),
+        {("HG002", UNSURE)},
+    ),
+    "relé con transistor npn": (relay_driver("PS1.GND"), set()),
+    "npn con el emisor sin tierra": (relay_driver("R9.1"), {("HG002", UNSURE)}),
+    "tierras sin unir": (
+        circuit(
+            supply(),
+            supply("PS2"),
+            resistor("R1"),
+            nets=[["PS1.POS", "R1.1"], ["PS2.POS", "R1.2"]],
+        ),
+        {("HG004", UNSURE)},
     ),
     "pull-up a 3,3 V": (
         circuit(
@@ -179,7 +241,12 @@ CASES = {
         {("HG003", FAULT)},
     ),
     "led entre tensiones iguales": (
-        circuit(supply(), supply("PS2"), led(), nets=[["PS1.POS", "D1.A"], ["D1.K", "PS2.POS"]]),
+        circuit(
+            supply(),
+            supply("PS2"),
+            led(),
+            nets=[["PS1.POS", "D1.A"], ["D1.K", "PS2.POS"], ["PS1.GND", "PS2.GND"]],
+        ),
         set(),
     ),
     "led con gpio sin modo": (
@@ -306,6 +373,28 @@ def test_nothing_to_evaluate_is_inconclusive(subject: Circuit) -> None:
 
     assert result.verdict is Verdict.INCONCLUSIVE
     assert result.warnings
+
+
+def test_doubts_on_the_same_net_are_reported_once() -> None:
+    subject = circuit(
+        supply(),
+        input_pin("U8", maximum=None),
+        input_pin(maximum=None),
+        nets=[["PS1.POS", "U8.IN", "U9.IN"]],
+    )
+
+    findings = assess(subject).findings
+
+    assert len(findings) == 1
+    assert "U8.IN y U9.IN" in findings[0].message
+    assert findings[0].missing == ("tensión máxima de U8.IN", "tensión máxima de U9.IN")
+
+
+def test_joining_the_grounds_clears_the_doubt() -> None:
+    parts = (supply(), supply("PS2"), resistor("R1"))
+    nets = [["PS1.POS", "R1.1"], ["PS2.POS", "R1.2"], ["PS1.GND", "PS2.GND"]]
+
+    assert assess(circuit(*parts, nets=nets)).verdict is Verdict.NO_FAULTS_DETECTED
 
 
 def test_unconnected_pin_only_warns() -> None:

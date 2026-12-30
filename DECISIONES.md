@@ -373,6 +373,16 @@ Pedida por el autor.
 - **Qué actualizar con cada cambio** está en la [guía 8](docs/guias/08-actualizar-y-publicar.md), y las pruebas comprueban una parte.
 - **No se publica en PyPI** por ahora.
 
+### D36 — Ajustes tras probar un montaje real
+
+El autor propuso probar con su proyecto [watchdog-cadena-frio](https://github.com/Jrgil20/watchdog-cadena-frio): ESP32-S3, DHT11, y relé con PN2222. La versión 0.1.0 no aprobaba el montaje correcto y daba 37 hallazgos casi repetidos en su simulación.
+
+- **Los hallazgos no concluyentes se agrupan** por red o por grupo de redes unidas. Las fallas siguen separadas.
+- **Una entrada con resistencia hacia una tensión excesiva es falla**, si no hay ningún otro camino. Antes era no concluyente. Con cualquier otra pieza en el recorrido se mantiene la duda.
+- **El transistor NPN es un tipo propio:** la base y el colector solo se comunican por el emisor. Un PNP no se admite, porque su base sí puede llevar la tensión del emisor hasta el pin.
+- **HG004 avisa de las tierras sin unir.** Al quitar las dudas falsas del transistor, un montaje sin tierra común habría salido sin fallas.
+- **Los límites del ESP32-S3** vienen del datasheet v1.8 de ESP32-S3-WROOM-1. IO35 a IO37, IO47 e IO48 quedan fuera porque dependen de la variante.
+
 ## Pendiente de medir
 
 Queda aplazado hasta que se conecte una API o una cámara real:

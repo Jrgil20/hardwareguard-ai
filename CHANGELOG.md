@@ -4,6 +4,15 @@ Qué cambia en cada versión para quien usa HardwareGuard. Cómo se publica: [gu
 
 ## Sin publicar
 
+Nada todavía.
+
+## 0.2.0 (2026-12-30)
+
+- ESP32-S3: límites con cita y placa ESP32-S3-DevKitC-1 de Wokwi.
+- Los hallazgos repetidos se agrupan y dicen primero qué dato falta.
+- Transistor NPN como componente. El módulo de relé de Wokwi separa la bobina de los contactos.
+- Una entrada con resistencia hacia una tensión excesiva ahora es falla; antes era no concluyente.
+- Regla nueva, HG004: avisa si hay tierras sin unir. Algunos circuitos que salían sin fallas ahora salen no concluyentes.
 - Documentación en [GitHub Pages](https://jrgil20.github.io/hardwareguard-ai/).
 - La guía para agentes explica qué hacer si falla la descarga en Claude Code.
 

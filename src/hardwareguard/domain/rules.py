@@ -1,13 +1,17 @@
-"""Reglas eléctricas HG001, HG002 y HG003."""
+"""Reglas eléctricas HG001 a HG004."""
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
-from .circuit import Circuit, Component, ComponentKind, Pin, PinRole
+from .circuit import Circuit, Component, ComponentKind, Pin, PinMode, PinRole
 from .findings import Finding, Measurement, Outcome, Severity
 from .topology import reachable_nets
+
+# Pin que recibe tensión y pines que podrían excederlo.
+type _Doubt = tuple[Pin, list[Pin]]
+_MAX_NAMES = 4
 
 
 def check_supply_short(circuit: Circuit) -> Iterator[Finding]:
@@ -73,19 +77,51 @@ def check_supply_short(circuit: Circuit) -> Iterator[Finding]:
 
 def check_pin_overvoltage(circuit: Circuit) -> Iterator[Finding]:
     """HG002: tensión superior al máximo de un pin."""
+    # Los pines unidos por componentes comparten duda: se cuentan una sola vez.
+    remote_doubts: dict[frozenset[str], list[_Doubt]] = {}
     for net in circuit.nets:
         pins = circuit.pins_in(net.id)
-        remote = tuple(
-            pin
-            for other in sorted(reachable_nets(circuit, net.id))
-            for pin in circuit.pins_in(other)
-        )
+        reachable = reachable_nets(circuit, net.id)
+        remote = [pin for other in sorted(reachable) for pin in circuit.pins_in(other)]
+        direct_doubts: list[_Doubt] = []
         for receiver in pins:
             if not _is_receiver(receiver):
                 continue
-            direct = [p for p in pins if p.ref != receiver.ref]
-            yield from _check_direct(circuit, receiver, direct)
-            yield from _check_through_components(circuit, receiver, remote)
+            drivers = _risky_drivers(receiver, [p for p in pins if p.ref != receiver.ref])
+            faults = [p for p in drivers if _is_known_excess(p, receiver)]
+            if faults:
+                yield _overvoltage(
+                    circuit, receiver, faults, "recibe más tensión de la que admite."
+                )
+            if uncertain := [p for p in drivers if p not in faults]:
+                direct_doubts.append((receiver, uncertain))
+
+            if not (distant := _risky_drivers(receiver, remote)):
+                continue
+            if pulled := _pull_up_sources(circuit, receiver):
+                yield _overvoltage(
+                    circuit,
+                    receiver,
+                    pulled,
+                    "recibe más tensión de la que admite a través de una resistencia.",
+                )
+            else:
+                remote_doubts.setdefault(reachable | {net.id}, []).append((receiver, distant))
+        if direct_doubts:
+            names = _names([receiver for receiver, _ in direct_doubts])
+            yield _voltage_doubt(
+                circuit, direct_doubts, f"No se puede descartar un exceso de tensión en {names}."
+            )
+    for doubts in remote_doubts.values():
+        verb = "llega" if len(doubts) == 1 else "llegan"
+        names = _names([receiver for receiver, _ in doubts])
+        yield _voltage_doubt(
+            circuit,
+            doubts,
+            f"{names[:1].upper() if len(doubts) > _MAX_NAMES else names[:1]}{names[1:]} {verb} a "
+            "otra tensión a través de componentes. Esta versión no calcula la tensión resultante.",
+            remote=True,
+        )
 
 
 def _is_receiver(pin: Pin) -> bool:
@@ -110,56 +146,93 @@ def _exceeds_or_unknown(driver: Pin, receiver: Pin) -> bool:
     return driver.voltage_v > receiver.max_voltage_v
 
 
-def _check_direct(circuit: Circuit, receiver: Pin, others: list[Pin]) -> Iterator[Finding]:
-    drivers = [p for p in others if _may_drive(p) and _exceeds_or_unknown(p, receiver)]
-    faults = [
-        p
-        for p in drivers
-        if _is_active_positive(p) and p.voltage_v is not None and receiver.max_voltage_v is not None
-    ]
-    if faults:
-        yield _finding(
-            "HG002",
-            Outcome.FAULT,
-            Severity.CRITICAL,
-            f"El pin {receiver.ref} recibe más tensión de la que admite.",
-            [receiver, *faults],
-            _nets_of(circuit, [receiver]),
-            values=[*_voltages(faults), *_maximum(receiver)],
-        )
-    uncertain = [p for p in drivers if p not in faults]
-    if uncertain:
-        yield _finding(
-            "HG002",
-            Outcome.INCONCLUSIVE,
-            Severity.CRITICAL,
-            f"No se puede descartar un exceso de tensión en {receiver.ref}.",
-            [receiver, *uncertain],
-            _nets_of(circuit, [receiver]),
-            values=[*_voltages(uncertain), *_maximum(receiver)],
-            missing=_missing_for_voltage(receiver, uncertain),
-        )
+def _risky_drivers(receiver: Pin, others: Iterable[Pin]) -> list[Pin]:
+    return [p for p in others if _may_drive(p) and _exceeds_or_unknown(p, receiver)]
 
 
-def _check_through_components(
-    circuit: Circuit, receiver: Pin, remote: tuple[Pin, ...]
-) -> Iterator[Finding]:
-    drivers = [p for p in remote if _may_drive(p) and _exceeds_or_unknown(p, receiver)]
-    if drivers:
-        yield _finding(
-            "HG002",
-            Outcome.INCONCLUSIVE,
-            Severity.CRITICAL,
-            f"{receiver.ref} llega a otra tensión a través de componentes. "
-            "Esta versión no calcula la tensión resultante.",
-            [receiver, *drivers],
-            _nets_of(circuit, [receiver, *drivers]),
-            values=[*_voltages(drivers), *_maximum(receiver)],
-            missing=[
-                *_missing_for_voltage(receiver, drivers),
-                f"tensión resultante en {receiver.ref}",
-            ],
-        )
+def _is_known_excess(driver: Pin, receiver: Pin) -> bool:
+    return (
+        _is_active_positive(driver)
+        and driver.voltage_v is not None
+        and receiver.max_voltage_v is not None
+    )
+
+
+def _pull_up_sources(circuit: Circuit, receiver: Pin) -> list[Pin]:
+    """Fuentes que fijan la tensión de una entrada solo a través de resistencias.
+
+    Sin otro camino no circula corriente, y la entrada queda a la tensión de la fuente. Si hay
+    cualquier otra pieza en el recorrido, no se puede afirmar y la lista queda vacía.
+    """
+    start = circuit.net_of(receiver.ref)
+    if start is None or receiver.max_voltage_v is None or not _is_listening(receiver):
+        return []
+    resistors = {
+        pin.ref: circuit.net_of(other.ref)
+        for part in circuit.components
+        if part.kind is ComponentKind.RESISTOR
+        for pin, other in (part.pins, part.pins[::-1])
+    }
+    sources: list[Pin] = []
+    visited, pending = {start}, [start]
+    while pending:
+        pins = circuit.pins_in(pending.pop())
+        if any(p.role is PinRole.SOURCE for p in pins):
+            sources += [p for p in pins if p.role is PinRole.SOURCE]
+            continue
+        for pin in pins:
+            if pin.ref in resistors:
+                net = resistors[pin.ref]
+                if net is not None and net not in visited:
+                    visited.add(net)
+                    pending.append(net)
+            elif not _is_listening(pin):
+                return []
+    exceeds = all(p.voltage_v is not None and p.voltage_v > receiver.max_voltage_v for p in sources)
+    return sources if exceeds else []
+
+
+def _is_listening(pin: Pin) -> bool:
+    return pin.role is PinRole.INPUT or (pin.role is PinRole.GPIO and pin.mode is PinMode.INPUT)
+
+
+def _overvoltage(circuit: Circuit, receiver: Pin, drivers: list[Pin], message: str) -> Finding:
+    return _finding(
+        "HG002",
+        Outcome.FAULT,
+        Severity.CRITICAL,
+        f"El pin {receiver.ref} {message}",
+        [receiver, *drivers],
+        _nets_of(circuit, [receiver, *drivers]),
+        values=[*_voltages(drivers), *_maximum(receiver)],
+    )
+
+
+def _voltage_doubt(
+    circuit: Circuit, doubts: list[_Doubt], message: str, *, remote: bool = False
+) -> Finding:
+    receivers = [receiver for receiver, _ in doubts]
+    drivers = [driver for _, group in doubts for driver in group]
+    missing = [item for receiver, group in doubts for item in _missing_for_voltage(receiver, group)]
+    if remote:
+        missing += [f"tensión resultante en {receiver.ref}" for receiver in receivers]
+    return _finding(
+        "HG002",
+        Outcome.INCONCLUSIVE,
+        Severity.CRITICAL,
+        message,
+        [*receivers, *drivers],
+        _nets_of(circuit, [*receivers, *drivers]),
+        values=[*_voltages(drivers), *(value for pin in receivers for value in _maximum(pin))],
+        missing=missing,
+    )
+
+
+def _names(pins: list[Pin]) -> str:
+    refs = sorted(pin.ref for pin in pins)
+    if len(refs) > _MAX_NAMES:
+        return f"varios pines ({len(refs)})"
+    return " y ".join([", ".join(refs[:-1]), refs[-1]] if len(refs) > 1 else refs)
 
 
 def _missing_for_voltage(receiver: Pin, drivers: Iterable[Pin]) -> list[str]:
@@ -255,6 +328,35 @@ def _check_led(
             values=_voltages(pins),
             missing=[*_missing_for_led(pins), f"limitación de corriente en el camino de {led.id}"],
         )
+
+
+def check_common_ground(circuit: Circuit) -> Iterator[Finding]:
+    """HG004: tierras sin unir. Las demás reglas comparan tensiones con la misma tierra."""
+    grounds: dict[str, list[Pin]] = {}
+    for part in circuit.components:
+        if not any(p.role is not PinRole.GROUND and _is_joined(circuit, p) for p in part.pins):
+            continue
+        pins = [p for p in part.pins if p.role is PinRole.GROUND]
+        joined = [p for p in pins if _is_joined(circuit, p)]
+        for pin in joined or pins:
+            grounds.setdefault(circuit.net_of(pin.ref) or pin.ref, []).append(pin)
+    if len(grounds) > 1:
+        firsts = sorted(min(p.ref for p in pins) for pins in grounds.values())
+        pins = [p for group in grounds.values() for p in group]
+        yield _finding(
+            "HG004",
+            Outcome.INCONCLUSIVE,
+            Severity.HIGH,
+            "Hay tierras sin unir. Sin una tierra común no se pueden comparar las tensiones.",
+            pins,
+            _nets_of(circuit, pins),
+            missing=[f"unión entre {firsts[0]} y {other}" for other in firsts[1:]],
+        )
+
+
+def _is_joined(circuit: Circuit, pin: Pin) -> bool:
+    net = circuit.net_of(pin.ref)
+    return net is not None and len(circuit.pins_in(net)) > 1
 
 
 def _high_terminals(circuit: Circuit, nets: Iterable[str]) -> list[_Terminal]:

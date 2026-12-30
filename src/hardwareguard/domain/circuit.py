@@ -12,6 +12,7 @@ class ComponentKind(StrEnum):
     RESISTOR = "resistor"
     LED = "led"
     MICROCONTROLLER = "microcontroller"
+    NPN = "npn"
     OTHER = "other"
 
 

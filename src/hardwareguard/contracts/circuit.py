@@ -53,7 +53,7 @@ class PinInput(_Contract):
 
 class ComponentInput(_Contract):
     id: Identifier
-    kind: Literal["supply", "resistor", "led", "microcontroller", "other"]
+    kind: Literal["supply", "resistor", "led", "microcontroller", "npn", "other"]
     pins: Annotated[list[PinInput], Field(min_length=1)]
     resistance_ohm: Positive | None = None
     part: PartNumber | None = None
@@ -65,6 +65,10 @@ class ComponentInput(_Contract):
             raise ValueError("una resistencia necesita exactamente dos pines passive")
         if self.kind == "led" and roles != ["anode", "cathode"]:
             raise ValueError("un LED necesita exactamente un pin anode y uno cathode")
+        if self.kind == "npn" and (
+            {pin.id for pin in self.pins} != {"B", "C", "E"} or set(roles) != {"passive"}
+        ):
+            raise ValueError("un transistor npn necesita los pines B, C y E, todos passive")
         if self.kind != "resistor" and self.resistance_ohm is not None:
             raise ValueError("resistance_ohm solo se admite en resistencias")
         return self
