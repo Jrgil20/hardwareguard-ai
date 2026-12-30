@@ -7,10 +7,11 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from hardwareguard.application.review import Review, review_circuit
+from hardwareguard.catalog import load_catalog
 from hardwareguard.contracts.circuit import MAX_INPUT_BYTES, InvalidCircuitError, parse_circuit
 from hardwareguard.contracts.report import ReportOutput
-from hardwareguard.domain.assessment import assess
-from hardwareguard.domain.findings import Assessment, Outcome, Severity, Verdict
+from hardwareguard.domain.findings import Outcome, Severity, Verdict
 
 EXIT_CODES = {
     Verdict.NO_FAULTS_DETECTED: 0,
@@ -26,6 +27,7 @@ _VERDICTS = {
 }
 _OUTCOMES = {Outcome.FAULT: "Falla", Outcome.INCONCLUSIVE: "No concluyente"}
 _SEVERITIES = {Severity.CRITICAL: "crítica", Severity.HIGH: "alta"}
+_RATINGS = {"absolute_maximum": "máximo absoluto", "operating": "límite de operación"}
 _QUANTITIES = {"voltage_v": "tensión", "max_voltage_v": "máximo"}
 
 
@@ -47,15 +49,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Entrada no válida: {_printable(reason)}", file=sys.stderr)
         return EXIT_INVALID_INPUT
 
-    assessment = assess(circuit)
+    review = review_circuit(circuit, load_catalog())
     if args.json:
-        print(ReportOutput.from_domain(assessment).model_dump_json(indent=2))
+        print(ReportOutput.from_review(review).model_dump_json(indent=2))
     else:
-        print(render(assessment))
-    return EXIT_CODES[assessment.verdict]
+        print(render(review))
+    return EXIT_CODES[review.assessment.verdict]
 
 
-def render(assessment: Assessment) -> str:
+def render(review: Review) -> str:
+    assessment = review.assessment
     lines = [f"Resultado: {_VERDICTS[assessment.verdict]}"]
     for finding in assessment.findings:
         outcome = _OUTCOMES[finding.outcome]
@@ -74,8 +77,16 @@ def render(assessment: Assessment) -> str:
             lines.append(f"  Valores: {'; '.join(values)}")
         if finding.missing:
             lines.append(f"  Falta: {'; '.join(finding.missing)}")
-    if assessment.warnings:
-        lines += ["", "Avisos:", *(f"  - {warning}" for warning in assessment.warnings)]
+    if review.citations:
+        lines += ["", "Límites consultados:"]
+        for c in review.citations:
+            lines += [
+                f"  - {c.pin}: {c.calculation} ({_RATINGS[c.rating]}). {c.condition}",
+                f"    {c.document}, {c.revision}, pág. {c.page}, {c.section}. {c.url}",
+            ]
+    warnings = [*assessment.warnings, *review.notices]
+    if warnings:
+        lines += ["", "Avisos:", *(f"  - {warning}" for warning in warnings)]
     lines += [
         "",
         f"Reglas aplicadas: {', '.join(assessment.rules_applied)}",

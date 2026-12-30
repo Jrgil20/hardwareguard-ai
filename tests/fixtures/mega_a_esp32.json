@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "components": [
+    {
+      "id": "PS1",
+      "kind": "supply",
+      "pins": [
+        {
+          "id": "V5",
+          "role": "source",
+          "voltage_v": 5.0
+        },
+        {
+          "id": "GND",
+          "role": "ground"
+        }
+      ]
+    },
+    {
+      "id": "PS2",
+      "kind": "supply",
+      "pins": [
+        {
+          "id": "V33",
+          "role": "source",
+          "voltage_v": 3.3
+        },
+        {
+          "id": "GND",
+          "role": "ground"
+        }
+      ]
+    },
+    {
+      "id": "U1",
+      "kind": "microcontroller",
+      "part": "ATmega2560",
+      "pins": [
+        {
+          "id": "VCC",
+          "role": "input"
+        },
+        {
+          "id": "GND",
+          "role": "ground"
+        },
+        {
+          "id": "PE4",
+          "role": "gpio",
+          "voltage_v": 5.0,
+          "mode": "output"
+        }
+      ]
+    },
+    {
+      "id": "U2",
+      "kind": "microcontroller",
+      "part": "ESP32-WROOM-32",
+      "pins": [
+        {
+          "id": "3V3",
+          "role": "input"
+        },
+        {
+          "id": "GND",
+          "role": "ground"
+        },
+        {
+          "id": "IO4",
+          "role": "gpio",
+          "voltage_v": 3.3,
+          "mode": "input"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "V5",
+      "pins": [
+        "PS1.V5",
+        "U1.VCC"
+      ]
+    },
+    {
+      "id": "V33",
+      "pins": [
+        "PS2.V33",
+        "U2.3V3"
+      ]
+    },
+    {
+      "id": "GND",
+      "pins": [
+        "PS1.GND",
+        "PS2.GND",
+        "U1.GND",
+        "U2.GND"
+      ]
+    },
+    {
+      "id": "SENAL",
+      "pins": [
+        "U1.PE4",
+        "U2.IO4"
+      ]
+    }
+  ]
+}

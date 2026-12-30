@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "part": "ESP32-WROOM-32",
+  "manufacturer": "Espressif Systems",
+  "document": {
+    "title": "ESP32-WROOM-32 Datasheet",
+    "revision": "v3.8",
+    "url": "https://documentation.espressif.com/esp32-wroom-32_datasheet_en.pdf",
+    "sha256": "fe7dced2f6077f983dcd7df0e72b6f6c8b7b77fd6de2ff1a0efceffe3fd1e1fa",
+    "retrieved": "2026-12-30"
+  },
+  "notes": [
+    "El fabricante marca este módulo como no recomendado para diseños nuevos (NRND).",
+    "IO16, IO17 y los pines de la memoria flash no tienen límite en el catálogo: pueden depender de otro dominio de alimentación."
+  ],
+  "limits": [
+    {
+      "kind": "fixed",
+      "pins": [
+        "3V3"
+      ],
+      "max_v": 3.6,
+      "rating": "absolute_maximum",
+      "condition": "Respecto a GND.",
+      "page": 26,
+      "section": "Tabla 12, Absolute Maximum Ratings",
+      "quote": "VDD33 Powersupplyvoltage –0.3 3.6 V"
+    },
+    {
+      "kind": "relative",
+      "pins": [
+        "IO0",
+        "IO2",
+        "IO4",
+        "IO5",
+        "IO12",
+        "IO13",
+        "IO14",
+        "IO15",
+        "IO18",
+        "IO19",
+        "IO21",
+        "IO22",
+        "IO23",
+        "IO25",
+        "IO26",
+        "IO27",
+        "IO32",
+        "IO33",
+        "IO34",
+        "IO35",
+        "SENSOR_VP",
+        "SENSOR_VN",
+        "TXD0",
+        "RXD0"
+      ],
+      "supply_pin": "3V3",
+      "offset_v": 0.3,
+      "rating": "operating",
+      "condition": "Tensión de entrada en nivel alto; tabla dada a 3,3 V y 25 °C.",
+      "page": 26,
+      "section": "Tabla 14, DC Characteristics, V_IH",
+      "quote": "0.75×VDD1 - VDD1+0.3 V"
+    },
+    {
+      "kind": "relative",
+      "pins": [
+        "EN"
+      ],
+      "supply_pin": "3V3",
+      "offset_v": 0.3,
+      "rating": "operating",
+      "condition": "Tensión que libera el reinicio; tabla dada a 3,3 V y 25 °C.",
+      "page": 27,
+      "section": "Tabla 14, DC Characteristics, V_IH_nRST",
+      "quote": "0.75×VDD1 — VDD1+0.3 V"
+    }
+  ]
+}

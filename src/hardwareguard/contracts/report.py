@@ -6,7 +6,8 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict
 
-from hardwareguard.domain.findings import Assessment, Outcome, Severity, Verdict
+from hardwareguard.application.review import Review
+from hardwareguard.domain.findings import Outcome, Severity, Verdict
 
 
 class _Contract(BaseModel):
@@ -30,6 +31,19 @@ class FindingOutput(_Contract):
     missing: tuple[str, ...]
 
 
+class CitationOutput(_Contract):
+    pin: str
+    max_voltage_v: float
+    calculation: str
+    rating: Literal["absolute_maximum", "operating"]
+    condition: str
+    document: str
+    revision: str
+    page: int
+    section: str
+    url: str
+
+
 class ReportOutput(_Contract):
     schema_version: Literal[1] = 1
     verdict: Verdict
@@ -37,7 +51,18 @@ class ReportOutput(_Contract):
     findings: tuple[FindingOutput, ...]
     warnings: tuple[str, ...]
     limitations: tuple[str, ...]
+    citations: tuple[CitationOutput, ...]
+    notices: tuple[str, ...]
 
     @classmethod
-    def from_domain(cls, assessment: Assessment) -> Self:
-        return cls.model_validate(assessment)
+    def from_review(cls, review: Review) -> Self:
+        assessment = review.assessment
+        return cls(
+            verdict=assessment.verdict,
+            rules_applied=assessment.rules_applied,
+            findings=tuple(FindingOutput.model_validate(f) for f in assessment.findings),
+            warnings=assessment.warnings,
+            limitations=assessment.limitations,
+            citations=tuple(CitationOutput.model_validate(c) for c in review.citations),
+            notices=review.notices,
+        )

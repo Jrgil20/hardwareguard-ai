@@ -21,6 +21,7 @@ MAX_INPUT_BYTES = 1_000_000
 
 Identifier = Annotated[str, Field(pattern=r"^[A-Za-z0-9_+-]{1,64}$")]
 PinRef = Annotated[str, Field(pattern=r"^[A-Za-z0-9_+-]{1,64}\.[A-Za-z0-9_+-]{1,64}$")]
+PartNumber = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_+./-]{0,63}$")]
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 
 
@@ -55,6 +56,7 @@ class ComponentInput(_Contract):
     kind: Literal["supply", "resistor", "led", "microcontroller", "other"]
     pins: Annotated[list[PinInput], Field(min_length=1)]
     resistance_ohm: Positive | None = None
+    part: PartNumber | None = None
 
     @model_validator(mode="after")
     def _check_kind(self) -> Self:
@@ -90,6 +92,7 @@ def _component(component: ComponentInput) -> Component:
         id=component.id,
         kind=ComponentKind(component.kind),
         resistance_ohm=component.resistance_ohm,
+        part=component.part,
         pins=tuple(
             Pin(
                 ref=f"{component.id}.{pin.id}",

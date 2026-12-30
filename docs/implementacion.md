@@ -89,6 +89,8 @@ Campos de un pin:
 - `max_voltage_v`: máximo absoluto que admite, si se conoce.
 - `mode`: solo en `gpio`; `input`, `output` o `unknown`. Por defecto, `unknown`.
 
+Un componente puede llevar `part`, su número de parte exacto. Con él, el catálogo añade los límites de sus pines. Si el circuito también declara un máximo, se usa el menor.
+
 Los identificadores son únicos. Cada pin aparece, como máximo, en una red, y toda referencia debe existir. Un circuito que no lo cumple se rechaza antes de aplicar reglas.
 
 `mode` importa porque una foto no muestra si el programa configuró un pin como entrada o salida. Si el dato puede cambiar el resultado, se pregunta.
@@ -138,9 +140,9 @@ Cada hallazgo incluye el código de la regla, los pines y redes implicados, los 
 
 ## Catálogo de componentes
 
-Cada límite guarda el valor, la unidad, la condición, el enlace oficial, la revisión del documento y la página. Sin cita completa, el valor no se acepta y la regla responde «no concluyente».
+Cada límite guarda el valor en voltios, la condición, un fragmento literal, el enlace oficial, la revisión y huella del documento, y la página. Puede ser fijo o relativo a la alimentación del chip, como VCC + 0,5 V; si esa alimentación no se conoce, el límite queda sin definir. Sin cita completa, el valor no se acepta y la regla responde «no concluyente».
 
-Primer lote: ESP32-WROOM-32 y ATmega2560. Los valores se tomarán del datasheet oficial. Los que aparecen en la especificación histórica no se reutilizan, porque no están verificados.
+Primer lote: ESP32-WROOM-32 (v3.8) y ATmega2560 (DS40002211A), con valores tomados del datasheet oficial. El límite de los pines del ESP32 procede de las condiciones de operación, porque su tabla de máximos absolutos solo cubre la alimentación. Los que aparecen en la especificación histórica no se reutilizan, porque no están verificados.
 
 ## Etapa 1: lista de trabajo
 
@@ -204,9 +206,9 @@ Diseño, código sin conexión y guías, según D23.
 
 Cada guía se escribe junto con el código que explica:
 
-- [ ] Describir un circuito en JSON e interpretar el informe.
-- [ ] Añadir una regla eléctrica con sus pruebas.
-- [ ] Añadir un componente al catálogo con su cita (etapa 2).
+- [x] [Describir un circuito en JSON e interpretar el informe](guias/01-circuito-e-informe.md).
+- [x] [Añadir una regla eléctrica con sus pruebas](guias/02-agregar-una-regla.md).
+- [x] [Añadir un componente al catálogo con su cita](guias/03-agregar-un-componente.md).
 - [ ] Conectar una API de visión de forma segura (etapa 5), marcada como no probada.
 
 ## Etapas siguientes

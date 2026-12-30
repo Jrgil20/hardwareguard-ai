@@ -19,6 +19,7 @@ FIXTURES = Path(__file__).parents[1] / "fixtures"
         ("cortocircuito", 1, "FALLA"),
         ("led_sin_resistencia", 1, "FALLA"),
         ("gpio_5v_a_pin_3v6", 1, "FALLA"),
+        ("mega_a_esp32", 1, "FALLA"),
     ],
 )
 def test_text_report(
@@ -59,3 +60,11 @@ def test_missing_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     assert result == 2
     assert captured.out == ""
     assert "Entrada no válida" in captured.err
+
+
+def test_report_cites_catalog(capsys: pytest.CaptureFixture[str]) -> None:
+    main(["check", str(FIXTURES / "mega_a_esp32.json")])
+
+    output = capsys.readouterr().out
+    assert "U2.IO4: U2.3V3 (3.3 V) + 0.3 V = 3.6 V (límite de operación)" in output
+    assert "v3.8, pág. 26, Tabla 14" in output
