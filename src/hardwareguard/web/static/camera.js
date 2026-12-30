@@ -482,8 +482,10 @@ $("frame").onload = () => {
     const { naturalWidth: width, naturalHeight: height } = $("frame");
     // Las marcas de otra resolución ya no señalan el mismo sitio.
     if (state && (width !== size.width || height !== size.height)) {
+      const marked = roi || masks.length;
       roi = null;
       masks = [];
+      if (marked) render();
     }
     size = { width, height };
   }
