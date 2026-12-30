@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HardwareGuard AI</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip" href="#resultado">Ir al resultado</a>
+  <header>
+    <h1>HardwareGuard</h1>
+    <label>Ayuda
+      <select id="level">
+        <option value="beginner">Principiante</option>
+        <option value="intermediate" selected>Intermedio</option>
+        <option value="expert">Experto</option>
+      </select>
+    </label>
+  </header>
+  <main>
+    <section id="camera" class="wide" aria-labelledby="camera-title">
+      <div class="bar">
+        <h2 id="camera-title">Cámara simulada</h2>
+        <button type="button" id="start">Empezar simulación</button>
+      </div>
+      <p class="hint">Imágenes y respuestas preparadas, sin conexión ni gasto real. Al empezar se vacía el circuito. Con topes en 0 no se envía nada.</p>
+      <form id="settings" class="bar">
+        <label>Consumo
+          <select id="mode">
+            <option value="manual">Manual</option>
+            <option value="staged">Por etapas</option>
+            <option value="continuous">Continuo</option>
+          </select>
+        </label>
+        <label>Medir en
+          <select id="unit">
+            <option value="tokens">Tokens</option>
+            <option value="micro_usd">Dólares</option>
+          </select>
+        </label>
+        <label>Tope por sesión <input id="session-limit" type="number" min="0" step="1" value="0" required></label>
+        <label>Tope por mes <input id="month-limit" type="number" min="0" step="1" value="0" required></label>
+      </form>
+      <div id="session" class="session" hidden>
+        <div class="stack">
+          <div class="viewer">
+            <img id="frame" alt="">
+            <svg id="boxes" aria-hidden="true"></svg>
+          </div>
+          <div class="bar">
+            <button type="button" id="next">Siguiente imagen</button>
+            <button type="button" id="request">Revisar</button>
+          </div>
+        </div>
+        <div class="stack">
+          <p id="camera-message" class="message" role="status"></p>
+          <p id="changed" class="stale" hidden>El montaje cambió desde la última revisión.</p>
+          <dl id="facts"></dl>
+          <div id="consent" class="stack box">
+            <h3>Qué se puede enviar</h3>
+            <p class="hint">Dibuja sobre la imagen. Si no marcas una zona, se usa completa.</p>
+            <div class="bar">
+              <label>Dibujar
+                <select id="tool">
+                  <option value="roi">Zona que se envía</option>
+                  <option value="mask">Parte que se tapa</option>
+                </select>
+              </label>
+              <button type="button" id="clear">Borrar marcas</button>
+              <button type="button" id="make-preview">Ver lo que se enviaría</button>
+            </div>
+            <div id="preview" class="stack" hidden>
+              <img id="preview-image" alt="Imagen sanitizada que se enviaría">
+              <p id="preview-text"></p>
+              <button type="button" id="authorize" class="primary">Autorizar este encuadre</button>
+            </div>
+          </div>
+          <form id="changes" class="stack box" hidden>
+            <h3>Cambios propuestos</h3>
+            <p id="uncertain" class="hint"></p>
+            <div id="change-list" class="stack"></div>
+            <button id="confirm" class="primary">Aplicar mis respuestas</button>
+          </form>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="circuit-title">
+      <div class="bar">
+        <h2 id="circuit-title">Circuito</h2>
+        <label>Ejemplo
+          <select id="example"></select>
+        </label>
+        <button type="button" id="open">Abrir JSON</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+        <button type="button" id="save">Guardar JSON</button>
+      </div>
+      <p class="hint">Los pines con la misma red están unidos. Corrige lo que no coincida con tu montaje.</p>
+      <div id="components"></div>
+      <form id="add" class="bar">
+        <label>Añadir
+          <select id="add-kind">
+            <option value="supply">Fuente</option>
+            <option value="resistor">Resistencia</option>
+            <option value="led">LED</option>
+            <option value="microcontroller">Microcontrolador</option>
+            <option value="other">Otro</option>
+          </select>
+        </label>
+        <button>Añadir componente</button>
+      </form>
+    </section>
+    <section id="resultado" aria-labelledby="result-title" tabindex="-1">
+      <div class="bar">
+        <h2 id="result-title">Resultado</h2>
+        <button type="button" id="review" class="primary">Revisar circuito</button>
+      </div>
+      <p id="stale" class="stale" role="status" hidden></p>
+      <div id="report" aria-live="polite"></div>
+    </section>
+  </main>
+  <script type="module" src="/static/app.js"></script>
+  <script type="module" src="/static/camera.js"></script>
+</body>
+</html>

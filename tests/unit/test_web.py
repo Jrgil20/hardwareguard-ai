@@ -1,0 +1,72 @@
+"""Interfaz web local."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+import pytest
+
+pytest.importorskip("starlette")
+
+from starlette.testclient import TestClient
+
+from hardwareguard.contracts.circuit import MAX_INPUT_BYTES
+from hardwareguard.web.server import create_app
+
+
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    with TestClient(create_app(8765), base_url="http://127.0.0.1:8765") as client:
+        yield client
+
+
+def test_page_and_assets_load(client: TestClient) -> None:
+    page = client.get("/")
+
+    assert page.status_code == 200
+    assert "default-src 'none'" in page.headers["content-security-policy"]
+    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/style.css").status_code == 200
+
+
+def test_every_example_can_be_reviewed(client: TestClient) -> None:
+    for example in client.get("/api/examples").json():
+        response = client.post("/api/review?level=beginner", json=example["circuit"])
+
+        assert response.status_code == 200
+        assert response.json()["level"] == "beginner"
+
+
+def test_invalid_circuit_and_level(client: TestClient) -> None:
+    assert client.post("/api/review", json={"schema_version": 1}).status_code == 422
+    assert client.post("/api/review?level=otro", json={}).status_code == 422
+
+
+def test_large_body_is_rejected(client: TestClient) -> None:
+    response = client.post(
+        "/api/review",
+        content=b" " * (MAX_INPUT_BYTES + 1),
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 413
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [{"Host": "evil.example:8765"}, {"Origin": "https://evil.example"}, {"Origin": "null"}],
+    ids=["host ajeno", "origen ajeno", "origen nulo"],
+)
+def test_other_sites_cannot_call_the_server(client: TestClient, headers: dict[str, str]) -> None:
+    assert client.post("/api/review", json={}, headers=headers).status_code == 403
+
+
+def test_simple_cross_site_forms_are_rejected(client: TestClient) -> None:
+    response = client.post("/api/review", content="{}", headers={"Content-Type": "text/plain"})
+
+    assert response.status_code == 415
+
+
+@pytest.mark.parametrize("path", ["/static/../server.py", "/static/%2e%2e/server.py"])
+def test_static_files_cannot_escape_their_folder(client: TestClient, path: str) -> None:
+    assert client.get(path).status_code == 404

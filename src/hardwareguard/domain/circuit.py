@@ -55,6 +55,7 @@ class Component:
     kind: ComponentKind
     pins: tuple[Pin, ...]
     resistance_ohm: float | None = None
+    part: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
