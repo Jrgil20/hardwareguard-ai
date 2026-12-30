@@ -4,7 +4,10 @@ Read [`DECISIONES.md`](./DECISIONES.md) first: it overrides [`README.md`](./READ
 
 - Do not target the DGX Spark or implement the README's hardware, model, memory or latency figures.
 - Items marked as proposals (P1–P5) in `DECISIONES.md` need the author's confirmation before implementation.
-- 100% local / air-gapped: no cloud APIs at runtime. Cloud GPUs (RunPod or Google Colab) are allowed for training only.
+- Deterministic first: use rules, calculation or exact lookup wherever they can solve the task.
+- External model APIs are allowed at runtime, only behind local sanitization and the proxy layer. The original air-gapped rule is retired.
+- The core (circuit JSON, electrical rules, datasheet lookup, report) must run and be tested without network access.
+- Rented GPUs (RunPod or Google Colab) are for training only; no training is planned.
 - Clean Architecture: `services/orchestrator/domain/` imports only the standard library.
 - Pydantic v2 contracts with `extra="forbid"`; no untyped public dicts.
 - MCP allowlist; path guards resolve and restrict to `/workspace/`.

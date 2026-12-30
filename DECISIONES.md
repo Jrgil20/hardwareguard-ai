@@ -10,109 +10,146 @@ Registro de decisiones del proyecto. Si contradice a [`README.md`](README.md), p
 
 HardwareGuard AI nació como idea para el proyecto final de Inteligencia Artificial Aplicada, pensada para la NVIDIA DGX Spark. La idea gustó, pero no cumplía con lo solicitado para ese proyecto. Continúa por sí sola, fuera de la materia y sin esa máquina.
 
-La especificación original suponía 128 GB de memoria unificada y unos 46 GB ocupados en ejecución. Sin la Spark, ese diseño deja de ser el objetivo. Todavía no hay código, así que el cambio solo afecta a documentos.
+Al perder ese cómputo se replanteó la implementación: menos modelos locales, más métodos deterministas y modelos por API donde hagan falta.
+
+**El núcleo no cambia:** revisar un circuito, detectar errores eléctricos y justificar cada hallazgo con reglas y datasheets.
 
 ## Decisiones confirmadas
 
 ### D1 — Proyecto independiente
 
-Los requisitos del curso ya no obligan. [`docs/requirements.md`](docs/requirements.md) se conserva como antecedente. Cada uno de los seis pilares debe justificarse por su utilidad para el producto.
+Los requisitos del curso ya no obligan. [`docs/requirements.md`](docs/requirements.md) se conserva como antecedente. Cada componente debe justificarse por su utilidad.
 
 ### D2 — Sin DGX Spark
 
 La Spark no se usa para desarrollar, entrenar, ejecutar ni demostrar el sistema.
 
-### D3 — Nube, como mucho, para entrenar
+### D3 — GPU alquilada, como mucho, para entrenar
 
-Si hace falta entrenar, se usará RunPod o Google Colab. No se elige proveedor ni se aprueba gasto en este documento.
+Si hace falta entrenar, se usará RunPod o Google Colab. No hay entrenamiento previsto ni gasto aprobado.
 
-Consecuencia: el sistema debe ejecutarse en hardware propio. Entrenar fuera es compatible con la regla de no llamar a servicios de nube en ejecución, pero los datos de entrenamiento sí salen del equipo. No deben incluir secretos ni datasheets con distribución restringida.
+### D4 — Primero, métodos deterministas
 
-## Qué cambia
+Todo lo que pueda resolverse con reglas, cálculo o búsqueda exacta se resuelve así. Los modelos se reservan para tareas que lo necesiten, como interpretar una foto.
 
-| Área | Diseño con Spark | Sin Spark |
+### D5 — Modelos por API en lugar de varios modelos locales
+
+Se permiten modelos externos de visión y de apoyo a decisiones. Los datos pasan antes por una capa de sanitización y un proxy; LiteLLM es el candidato.
+
+Esto **retira la regla «100 % local / air-gapped»** de la especificación original. Los modelos locales quedan como posible variante para una instalación industrial que no pueda enviar datos fuera; no forman parte de la primera versión.
+
+## Arquitectura resultante
+
+```text
+foto ──► sanitización local ──► proxy ──► API de visión
+                                              │
+                                   conexiones propuestas
+                                              ▼
+circuito en JSON ─────────────► validación y corrección humana
+                                              │
+                                    circuito confirmado
+                                              ▼
+                         reglas eléctricas + datasheets con cita
+                                              │
+                                              ▼
+                              informe: falla / sin fallas detectadas /
+                                       no concluyente
+```
+
+También se puede entrar con un circuito en JSON, sin foto ni API. Así el núcleo funciona y se prueba sin conexión.
+
+| Tarea | Método | ¿Usa modelo? |
 | --- | --- | --- |
-| Memoria | ~46 GB ocupados, >80 GB libres | Falta fijar el equipo objetivo y su límite (P1) |
-| Visión | Qwen2.5-VL-32B Q4, ~21,5 GB | Hace falta un modelo menor (P2) |
-| Razonador | Qwen2.5-Coder-14B Q8 + LoRA, ~16,2 GB, siempre cargado | Modelo menor, o ninguno en la primera versión (P3) |
-| Concurrencia | Dos servidores de modelos a la vez | Carga secuencial como punto de partida |
-| Contexto | Hasta 64k tokens | Contexto corto; pocos fragmentos por consulta |
-| Embeddings y re-ranker | ~3,8 GB, siempre activos | Medir si el re-ranker compensa; BM25 como base |
-| Latencia | VLM <3,5 s; RAG <400 ms | Metas retiradas hasta medir en el equipo real |
-| LoRA | 1.500 pares, ~18 min en la Spark | Opcional; tiempo y costo por medir (P4) |
-| Demo | `nvidia-smi` en la Spark, 5 minutos | Demo reproducible en el equipo objetivo |
-
-Las cifras de la columna «con Spark» proceden de la especificación original; no hay mediciones registradas en el repositorio.
-
-## Qué no cambia
-
-- Las reglas eléctricas (ERC) son deterministas y no dependen de un modelo.
-- ngspice, SQLite, BM25 y el servidor MCP no requieren la Spark.
-- Se mantienen las citas obligatorias a datasheets, los contratos tipados, la lista blanca MCP, la protección de rutas y la auditoría.
-- El sistema sigue siendo local en ejecución.
+| Cortocircuito, 5 V→3,3 V, LED sin resistencia | Reglas sobre el grafo del circuito | No |
+| Corrientes y tensiones | Cálculo; ngspice más adelante | No |
+| Límites del componente | Tabla revisada, con página del datasheet | No |
+| Búsqueda en datasheets | Número de parte exacto y BM25 | No |
+| Veredicto e informe | Resultado de las reglas y plantillas | No |
+| Leer componentes y cables en una foto | API de visión; salida validada y confirmada | Sí |
+| Extraer datos de un datasheet nuevo | Parser; modelo opcional con revisión humana | Opcional |
 
 ## Riesgos
 
-1. **Visión.** Es el mayor riesgo. Un modelo menor puede confundir cables y pines, y una conexión mal leída invalida todo el análisis posterior. La calidad sobre fotos de protoboard está [NO VERIFICADA], también para el modelo de 32B.
-2. **Falsa seguridad.** El sistema debe poder responder «no concluyente»; no debe aprobar un circuito a partir de conexiones dudosas.
-3. **Latencia en CPU.** [NO VERIFICADO]. Puede obligar a un flujo por lotes en vez de interactivo.
-4. **Sesiones de nube.** Un entrenamiento debe guardar checkpoints y poder reanudarse.
+### La visión sigue siendo el punto débil
+
+Usar una API potente no lo resuelve. En SCHetch, una prueba de reconstrucción de esquemas de PCB, el mejor de 13 modelos alcanzó un 51,9 % de coincidencia media de conexiones en modo de recuperación [1]. Son esquemas y no fotos de protoboard, así que la cifra no se traslada directamente, pero justifica la corrección humana.
+
+### Sanitizar texto no sanitiza fotos
+
+La guía de Presidio en LiteLLM describe el enmascarado de texto [2]. No debe asumirse que cubre las imágenes. Presidio tiene un módulo aparte para texto dentro de imágenes, que su documentación marca como beta y no apto para producción [3].
+
+Tampoco reconoce por sí solo que un diseño sea confidencial: detectar datos personales y proteger propiedad intelectual son problemas distintos.
+
+### LiteLLM concentra claves y ha sufrido ataques
+
+En 2026 se publicaron versiones comprometidas en dos ocasiones: 1.82.7 y 1.82.8 en marzo [4], y 1.107.0 en octubre [5]. La de octubre tenía procedencia y firma válidas [6], de modo que verificar la firma no basta.
+
+### Dependencia externa
+
+Los modelos cambian, cuestan dinero y pueden no estar disponibles. Las respuestas pueden variar. Por eso el resultado del modelo se guarda y se confirma antes de aplicar las reglas: el mismo circuito confirmado debe dar siempre el mismo veredicto.
 
 ## Propuestas pendientes de confirmar
 
-### P1 — Equipo objetivo
+### P1 — El modelo nunca da el veredicto
 
-Diseñar para un equipo con 16 GB de RAM y sin suponer GPU dedicada. Es la opción más restrictiva: si funciona ahí, funciona en equipos mejores. A cambio, limita el tamaño del modelo y la velocidad.
+Un modelo de decisión podría pedir otra foto, señalar una conexión dudosa o elegir qué proveedor usar. No podría aprobar un circuito, anular una regla ni inventar un límite eléctrico. Si falta un dato, el resultado es «no concluyente».
 
-### P2 — Modelo de visión
+### P2 — Sanitización local y determinista, no un modelo
 
-Evaluar primero Qwen2.5-VL-7B-Instruct Q4_K_M. Los archivos suman unos 6,0 GB (4,68 GB de pesos y 1,35 GB de proyector visual F16), sin contar contexto ni sistema [1]. Su licencia es Apache-2.0 [2].
+Antes de enviar una foto:
 
-La variante de 3B ocupa menos, pero usa la licencia `qwen-research` [3]; habría que revisarla antes de cualquier uso comercial.
+1. Eliminar metadatos, incluida la ubicación.
+2. Recortar a la zona del circuito.
+3. Tapar texto ajeno al circuito y conservar los códigos de los componentes.
+4. Mostrar la imagen final y pedir confirmación.
+5. Registrar qué se envió, a quién y su huella SHA-256, sin guardar claves.
 
-Es un punto de partida, no una elección final: antes conviene comparar modelos de visión más recientes con las mismas fotos.
+El texto leído en la foto se trata como dato, nunca como instrucción.
 
-### P3 — Primera versión sin razonador
+### P3 — LiteLLM como proxy reemplazable
 
-Flujo propuesto:
+LiteLLM ofrece un punto de acceso único a varios proveedores, claves con presupuesto, registro de gasto y filtros [7]. A cambio, añade un servicio que mantener y asegurar.
 
-`foto → VLM → conexiones detectadas → corrección humana → ERC → datasheets → informe`
+- El código depende de una interfaz propia, no de LiteLLM.
+- La versión y la imagen se fijan por hash; nunca `latest`.
+- Se revisan los avisos de seguridad antes de instalar o actualizar.
+- Corre aislado, accesible solo desde el equipo y con claves de gasto limitado.
+- La sanitización ocurre antes del proxy, no solo dentro de él.
 
-La persona confirma las conexiones antes del análisis. Cuesta un paso manual, pero contiene el mayor riesgo y evita cargar un segundo modelo. El informe puede salir de plantillas con los resultados del ERC y las citas.
+No hace falta hasta conectar la primera API de visión.
 
-### P4 — LoRA solo si hay un fallo medido
+### P4 — Elegir la API de visión con una prueba propia
 
-Medir primero el modelo base con un conjunto de fotos anotadas. Entrenar solo si aparece un error repetido que el ajuste pueda corregir. El objetivo probable sería la visión, no el razonador de 14B previsto originalmente.
+Anotar un conjunto pequeño de fotos y comparar proveedores por conexiones correctas, conexiones inventadas, costo y tiempo. No se elige modelo todavía.
 
-| Opción | A favor | En contra |
-| --- | --- | --- |
-| Google Colab | Tiene nivel gratuito | GPU no garantizada; máximo de 12 h por sesión gratuita; SSH no permitido en el nivel gratuito [4] |
-| RunPod | GPU elegida y volumen persistente | De pago: RTX A5000 24 GB desde USD 0,27/h, RTX 3090 desde USD 0,50/h y A40 48 GB desde USD 0,59/h, más almacenamiento [5] |
-
-Recomendación: Colab para pruebas cortas y RunPod para una ejecución larga, con un tope de gasto aprobado antes.
+La política de datos es criterio de descarte. Por ejemplo, Gemini API usa el contenido del nivel gratuito para mejorar sus productos, con posible revisión humana; en el nivel de pago no lo usa para ese fin [8]. El nivel gratuito serviría solo para fotos de prueba sin información privada. Venezuela figura entre sus países disponibles [9]; el medio de pago está [NO VERIFICADO].
 
 ### P5 — Orden de trabajo
 
-1. ERC determinista con circuitos descritos en JSON y pruebas.
-2. Búsqueda en datasheets con citas verificables.
-3. Conjunto de fotos anotadas y evaluación de modelos de visión.
-4. Integración con corrección humana.
-5. SPICE, KiCad y LoRA, solo si aportan valor medido.
+1. Formato JSON del circuito y tres reglas eléctricas, con pruebas.
+2. Tabla de límites de pocos componentes, con citas a sus datasheets.
+3. Informe y corrección manual del circuito.
+4. Fotos anotadas, sanitización, proxy y comparación de APIs de visión.
+5. ngspice, KiCad o LoRA, solo si resuelven un fallo medido.
 
-Los pasos 1 y 2 no necesitan GPU. Coinciden con las fases 1 y 2 del plan del [PR #1](https://github.com/Jrgil20/hardwareguard-ai/pull/1); su fase 3 todavía menciona la Spark y habría que ajustarla.
+Los pasos 1 a 3 no necesitan GPU, API ni gasto. El plan del [PR #1](https://github.com/Jrgil20/hardwareguard-ai/pull/1) coincide en empezar por las reglas, pero su fase 3 supone un modelo local en la Spark y debe ajustarse.
 
 ## Preguntas abiertas
 
-- ¿Cuál es el equipo objetivo exacto y tiene GPU?
-- ¿Para quién es: uso personal, laboratorio educativo o producto comercial?
-- ¿Cuál es el presupuesto máximo de entrenamiento?
+- ¿Es para uso personal, laboratorio educativo o producto comercial?
+- ¿Las fotos pueden contener diseños confidenciales de terceros?
+- ¿Cuál es el presupuesto mensual máximo de APIs?
 
 ## Fuentes
 
 Consultadas el 2026-12-30.
 
-1. Archivos GGUF de Qwen2.5-VL-7B, ggml-org: https://huggingface.co/ggml-org/Qwen2.5-VL-7B-Instruct-GGUF/tree/main
-2. Ficha de Qwen2.5-VL-7B-Instruct: https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct
-3. Metadatos de Qwen2.5-VL-3B-Instruct: https://huggingface.co/api/models/Qwen/Qwen2.5-VL-3B-Instruct
-4. Preguntas frecuentes de Google Colab: https://research.google.com/colaboratory/faq.html
-5. Precios de RunPod (página actualizada el 2026-12-15; pueden variar): https://www.runpod.io/pricing
+1. SCHetch: https://arxiv.org/html/2612.19037
+2. LiteLLM, enmascarado con Presidio: https://docs.litellm.ai/docs/proxy/guardrails/pii_masking_v2
+3. Presidio Image Redactor: https://presidio.dataprivacystack.org/image-redactor/
+4. LiteLLM, incidente de marzo de 2026: https://docs.litellm.ai/blog/security-update-march-2026
+5. LiteLLM, incidente de octubre de 2026: https://docs.litellm.ai/blog/security-incident-oct-21-2026
+6. LiteLLM, seguridad de la cadena de suministro: https://docs.litellm.ai/docs/proxy/security/supply_chain
+7. LiteLLM AI Gateway: https://docs.litellm.ai/docs/simple_proxy
+8. Términos de Gemini API: https://ai.google.dev/gemini-api/terms
+9. Países disponibles de Gemini API: https://ai.google.dev/gemini-api/docs/available-regions
