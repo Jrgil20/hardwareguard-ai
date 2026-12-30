@@ -6,6 +6,8 @@ Asistente open source que revisa circuitos de baja tensión mientras los armas, 
 
 ![Esquema de un circuito con la señal de 5 V hacia un ESP32 marcada en rojo y el resultado a la derecha](docs/img/interfaz.png)
 
+**Documentación e instalación:** [jrgil20.github.io/hardwareguard-ai](https://jrgil20.github.io/hardwareguard-ai/)
+
 ## Formas de usarlo
 
 Todas usan las mismas reglas y dan el mismo veredicto. Necesitas [uv](https://docs.astral.sh/uv/getting-started/installation/) y Git; la [guía de instalación](docs/instalar.md) explica cada paso en Windows, macOS y Linux.

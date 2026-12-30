@@ -4,7 +4,8 @@ Qué cambia en cada versión para quien usa HardwareGuard. Cómo se publica: [gu
 
 ## Sin publicar
 
-Nada todavía.
+- Documentación en [GitHub Pages](https://jrgil20.github.io/hardwareguard-ai/).
+- La guía para agentes explica qué hacer si falla la descarga en Claude Code.
 
 ## 0.1.0 (2026-12-30)
 

@@ -28,7 +28,7 @@ claude plugin marketplace add "Jrgil20/hardwareguard-ai#estable"
 claude plugin install hardwareguard@hardwareguard
 ```
 
-Instala la skill y el servidor MCP.
+Instala la skill y el servidor MCP. Si el primer comando falla con `remote transport reported error`, repítelo: es un fallo de descarga que aparece a veces.
 
 ### Codex
 
