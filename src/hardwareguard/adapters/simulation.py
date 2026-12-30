@@ -111,6 +111,9 @@ class SimulatedBench:
     def advance(self) -> None:
         self.position = min(self.position + 1, self.total - 1)
 
+    def close(self) -> None:
+        pass
+
 
 class SimulatedVisionProvider:
     name = "simulado"

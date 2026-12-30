@@ -53,6 +53,10 @@ class SessionServices:
     clock: Callable[[], datetime]
 
 
+def month_of(moment: datetime) -> str:
+    return moment.strftime("%Y-%m")
+
+
 class ReviewSession:
     def __init__(
         self, id_: str, mode: ConsumptionMode, limits: BudgetLimits, services: SessionServices
@@ -63,6 +67,7 @@ class ReviewSession:
         self.pending: Proposal | None = None
         self.last_review: datetime | None = None
         self.changed_since_review = True
+        self.last_error: str | None = None
         self._services = services
         self._framing: Framing | None = None
         self._requested = False
@@ -122,9 +127,11 @@ class ReviewSession:
         services = self._services
         self._requested = False
         self._paused = True
+        self.last_error = None
         try:
             image = services.sanitizer.prepare(frame, framing)
-        except SanitizationError:
+        except SanitizationError as error:
+            self.last_error = str(error)
             return SessionStatus.SANITIZATION_FAILED
 
         reserved = services.provider.max_cost(image)
@@ -141,7 +148,8 @@ class ReviewSession:
             return SessionStatus.AUDIT_FAILED
         try:
             result = services.provider.propose(image, known)
-        except VisionError:
+        except VisionError as error:
+            self.last_error = str(error)
             # El proveedor pudo cobrar aunque fallara: se cuenta el máximo.
             services.ledger.settle(reservation, reserved)
             return SessionStatus.PROVIDER_FAILED
@@ -155,4 +163,4 @@ class ReviewSession:
         return SessionStatus.REVIEWED
 
     def _month(self) -> str:
-        return self._services.clock().strftime("%Y-%m")
+        return month_of(self._services.clock())

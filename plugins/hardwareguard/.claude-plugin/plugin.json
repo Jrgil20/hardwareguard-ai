@@ -1,0 +1,9 @@
+{
+  "name": "hardwareguard",
+  "description": "Revisa circuitos de baja tensión antes de conectarlos, con reglas verificables",
+  "author": { "name": "Jesus Gil", "url": "https://github.com/Jrgil20" },
+  "homepage": "https://github.com/Jrgil20/hardwareguard-ai",
+  "repository": "https://github.com/Jrgil20/hardwareguard-ai",
+  "license": "Apache-2.0",
+  "keywords": ["hardware", "electronics", "arduino", "esp32", "mcp"]
+}

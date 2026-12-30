@@ -50,6 +50,11 @@ class _Vision(_Contract):
     uncertain: Annotated[list[Annotated[str, Field(max_length=200)]], Field(max_length=50)] = []
 
 
+def response_schema() -> dict[str, object]:
+    """Esquema JSON que se pide al modelo."""
+    return _Vision.model_json_schema()
+
+
 def parse_proposal(raw: bytes) -> Proposal:
     if len(raw) > MAX_INPUT_BYTES:
         raise VisionError("la respuesta es demasiado grande")

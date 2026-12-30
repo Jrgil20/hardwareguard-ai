@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import getpass
+import importlib.util
+import shutil
 import sys
 import tempfile
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
+from hardwareguard.adapters.settings import SettingsError, SettingsStore
 from hardwareguard.application.profiles import AssistanceLevel, Presentation, present
 from hardwareguard.application.review import review_circuit
 from hardwareguard.catalog import load_catalog
@@ -70,6 +74,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     serve = commands.add_parser("serve", help="abre la interfaz web en este equipo")
     serve.add_argument("--port", type=int, default=8765, help="puerto local (por defecto: 8765)")
+    serve.add_argument("--no-browser", action="store_true", help="no abre el navegador")
     watch = commands.add_parser(
         "watch", help="detecta cambios con la cámara; no envía imágenes ni usa modelos"
     )
@@ -78,24 +83,78 @@ def main(argv: Sequence[str] | None = None) -> int:
     source.add_argument("--video", type=Path, help="archivo de video")
     source.add_argument("--images", type=Path, help="carpeta con imágenes PNG o JPEG")
     commands.add_parser("demo", help="recorre una sesión de cámara simulada, sin red")
+    commands.add_parser("mcp", help="servidor MCP para agentes de código")
+    commands.add_parser("doctor", help="comprueba la instalación y los ajustes")
+    key = commands.add_parser("key", help="guarda o borra la clave de API de este equipo")
+    key.add_argument("action", choices=["set", "delete"])
     args = parser.parse_args(argv)
 
     if args.command == "serve":
-        return _serve(args.port)
+        return _serve(args.port, not args.no_browser)
     if args.command == "watch":
         return _watch(args)
     if args.command == "demo":
         return _demo()
+    if args.command == "mcp":
+        return _mcp()
+    if args.command == "doctor":
+        return _doctor()
+    if args.command == "key":
+        return _key(args.action)
     return _check(args)
 
 
-def _serve(port: int) -> int:
+def _mcp() -> int:
+    try:
+        from hardwareguard.mcp_server import main as run_server
+    except ModuleNotFoundError as error:
+        print(f"Falta {error.name}. Instala MCP con: uv sync --extra mcp", file=sys.stderr)
+        return EXIT_INVALID_INPUT
+    run_server()
+    return 0
+
+
+def _doctor() -> int:
+    store = SettingsStore()
+    print("Revisar circuitos: listo")
+    for name, module in (("Interfaz web", "uvicorn"), ("Cámara y fotos", "cv2"), ("MCP", "mcp")):
+        found = importlib.util.find_spec(module) is not None
+        print(f"{name}: {'listo' if found else 'falta; instala con uv sync --all-extras'}")
+    print(
+        f"Tesseract: {'listo' if shutil.which('tesseract') else 'falta; sin él no se envía nada'}"
+    )
+    try:
+        print(f"Reconocer fotos: {store.vision_problem() or 'configurado, sin comprobar'}")
+    except SettingsError as error:
+        print(_printable(str(error)), file=sys.stderr)
+        return EXIT_INVALID_INPUT
+    print(f"Ajustes: {store.home}")
+    return 0
+
+
+def _key(action: str) -> int:
+    store = SettingsStore()
+    try:
+        if action == "delete":
+            store.delete_key()
+            print("Clave borrada")
+        else:
+            # Nunca como argumento: quedaría en el historial de la terminal.
+            store.set_key(getpass.getpass("Clave de API: ").strip())
+            print("Clave guardada en este equipo")
+    except SettingsError as error:
+        print(_printable(str(error)), file=sys.stderr)
+        return EXIT_INVALID_INPUT
+    return 0
+
+
+def _serve(port: int, open_browser: bool) -> int:
     try:
         from hardwareguard.web.server import serve
     except ModuleNotFoundError as error:
         print(f"Falta {error.name}. Instala la interfaz con: uv sync --extra web", file=sys.stderr)
         return EXIT_INVALID_INPUT
-    serve(port)
+    serve(port, open_browser)
     return 0
 
 
@@ -138,7 +197,7 @@ def _watch(args: argparse.Namespace) -> int:
 
 def _demo() -> int:
     try:
-        from hardwareguard.adapters.demo import simulated_session
+        from hardwareguard.adapters.sessions import simulated_session
     except ModuleNotFoundError as error:
         print(f"Falta {error.name}. Instala la cámara con: uv sync --extra camera", file=sys.stderr)
         return EXIT_INVALID_INPUT

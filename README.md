@@ -1,32 +1,59 @@
 # HardwareGuard AI
 
-Asistente open source que revisa circuitos con una cámara mientras los armas. Señala errores eléctricos y justifica cada hallazgo con una regla y, cuando corresponde, con el datasheet del componente.
+Asistente open source que revisa circuitos de baja tensión mientras los armas, con tu cámara, una foto o tu agente de código. Señala errores eléctricos y justifica cada hallazgo con una regla y, cuando corresponde, con el datasheet del componente.
 
-> **Estado: prototipo sin conexión.** Funcionan la revisión de circuitos, la interfaz web y una sesión de cámara **simulada**. Todavía no interpreta fotos reales: no hay ninguna API de visión conectada, ni se ha probado con una cámara física.
+> **Estado: prototipo.** La revisión de circuitos, la interfaz web y la simulación funcionan. La lectura de fotos y cámara está programada y probada con un servidor falso, pero **no con una API de visión real ni con una cámara física**.
 
 ![Esquema de un circuito con la señal de 5 V hacia un ESP32 marcada en rojo y el resultado a la derecha](docs/img/interfaz.png)
 
-## Probarlo
+## Formas de usarlo
 
-Necesitas [uv](https://docs.astral.sh/uv/). La sesión simulada usa también [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) para tapar textos. No hacen falta cámara ni claves de API.
+Todas usan las mismas reglas y dan el mismo veredicto. Necesitas [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+| Quieres | Cómo | ¿Clave de API? |
+| --- | --- | --- |
+| Usarlo ya, sin clonar | Interfaz web con un comando | Solo para fotos y cámara |
+| Que tu agente revise tu montaje | Plugin, MCP o skill | No: mira la foto con su modelo |
+| Modificarlo o integrarlo | Clonar el repositorio | Solo para fotos y cámara |
+
+### Interfaz web
 
 ```bash
+uvx --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai" hardwareguard serve
+```
+
+Se abre en tu navegador. Puedes editar un circuito y ver una simulación sin configurar nada. Para fotos o cámara, elige proveedor y pega tu clave en **Ajustes**: se guarda solo en tu equipo. Las imágenes necesitan además [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html), que tapa los textos antes de enviarlas.
+
+### Tu agente de código
+
+**Claude Code**, dentro de una sesión:
+
+```text
+/plugin marketplace add Jrgil20/hardwareguard-ai
+/plugin install hardwareguard@hardwareguard
+```
+
+**OpenCode** o **Codex**, en la terminal; cambia `opencode` por `codex` según el tuyo:
+
+```bash
+opencode mcp add hardwareguard -- uvx --from "hardwareguard[mcp] @ git+https://github.com/Jrgil20/hardwareguard-ai" hardwareguard mcp
+```
+
+**Perplexity Computer** y otros agentes: sube o copia la [skill](plugins/hardwareguard/skills/hardwareguard/SKILL.md). La [guía 5](docs/guias/05-formas-de-uso.md) tiene los detalles.
+
+La foto que le das a tu agente va a su proveedor sin pasar por la sanitización de HardwareGuard.
+
+### Desde el código
+
+```bash
+git clone https://github.com/Jrgil20/hardwareguard-ai && cd hardwareguard-ai
 uv sync --all-extras
-uv run hardwareguard serve   # interfaz web en http://127.0.0.1:8765
-uv run hardwareguard demo    # la misma simulación en la terminal
+uv run hardwareguard doctor   # qué está listo y qué falta
+uv run hardwareguard serve    # interfaz web
+uv run hardwareguard check src/hardwareguard/examples/mega_a_esp32.json
 ```
 
-Otros comandos:
-
-```bash
-# Revisar un circuito en JSON
-uv run hardwareguard check src/hardwareguard/examples/mega_a_esp32.json --nivel principiante
-
-# Ver cuándo cambia la imagen de tu cámara; no envía nada
-uv run hardwareguard watch --camera 0
-```
-
-La [guía 1](docs/guias/01-circuito-e-informe.md) explica el formato del circuito y el informe.
+También hay `demo` (simulación en la terminal), `watch` (cambios en tu cámara, sin enviar nada) y `key set` (guardar la clave sin que quede en el historial). La [guía 1](docs/guias/01-circuito-e-informe.md) explica el formato del circuito.
 
 ## Qué hace
 
@@ -37,7 +64,7 @@ La [guía 1](docs/guias/01-circuito-e-informe.md) explica el formato del circuit
 - **Cita el datasheet** para los límites del ESP32-WROOM-32 y el ATmega2560.
 - **Responde** falla, sin fallas detectadas o no concluyente. Si falta un dato, no lo inventa.
 - **Avisa cuando el montaje cambió** desde la última revisión.
-- **Propone cambios en el circuito** para que los confirmes. Por ahora, solo con respuestas simuladas.
+- **Propone cambios en el circuito** a partir de una imagen, para que los confirmes.
 
 ## Cómo funciona
 
@@ -79,12 +106,12 @@ El alcance inicial son montajes de baja tensión en protoboard. No debe usarse p
 | 2 | Límites de componentes con cita al datasheet | Hecha |
 | 3 | Informe, corrección manual y perfiles de ayuda | Hecha |
 | 4 | Cámara, detección de cambios y presupuesto | Hecha; falta ajustarla con una cámara real |
-| 5 | Visión, sanitización y proxy | Flujo simulado hecho; falta conectar una API |
+| 5 | Visión, sanitización y formas de uso | Hecha; falta probarla con una API real |
 | 6 | ngspice, KiCad o LoRA, solo si resuelven un fallo medido | Aplazada |
 
 ## Documentación
 
-- Guías: [circuito e informe](docs/guias/01-circuito-e-informe.md), [añadir una regla](docs/guias/02-agregar-una-regla.md), [añadir un componente](docs/guias/03-agregar-un-componente.md) y [conectar una API de visión](docs/guias/04-conectar-una-api-de-vision.md) (esta última, sin probar).
+- Guías: [circuito e informe](docs/guias/01-circuito-e-informe.md), [añadir una regla](docs/guias/02-agregar-una-regla.md), [añadir un componente](docs/guias/03-agregar-un-componente.md), [conectar una API de visión](docs/guias/04-conectar-una-api-de-vision.md) (sin probar con una real) y [formas de uso](docs/guias/05-formas-de-uso.md).
 - [Plan de implementación](docs/implementacion.md): estructura, formato del circuito, reglas y criterios de aceptación.
 - [Decisiones](DECISIONES.md): qué se decidió, por qué y con qué fuentes.
 - [Estado](STATUS.md)
@@ -94,4 +121,4 @@ El alcance inicial son montajes de baja tensión en protoboard. No debe usarse p
 
 ## Licencia
 
-[Apache-2.0](LICENSE). La interfaz incluye las tipografías Atkinson Hyperlegible Next y Mono, con licencia [OFL-1.1](src/hardwareguard/web/static/fonts/OFL-next.txt).
+[Apache-2.0](LICENSE): puedes usarlo, modificarlo, integrarlo y venderlo, también en productos cerrados. Al redistribuirlo, conserva la licencia y los avisos, e indica los archivos que cambiaste. La interfaz incluye las tipografías Atkinson Hyperlegible Next y Mono, con licencia [OFL-1.1](src/hardwareguard/web/static/fonts/OFL-next.txt).

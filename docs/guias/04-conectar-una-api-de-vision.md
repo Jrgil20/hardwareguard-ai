@@ -1,6 +1,6 @@
 # Guía 4: conectar una API de visión de forma segura
 
-> **[NO VERIFICADO] Esta guía no se ha probado con una API real.** Hoy solo existe el proveedor simulado. Fuentes consultadas el 2026-12-30.
+> **[NO VERIFICADO] Esta guía no se ha probado con una API real.** El adaptador se probó con un servidor falso. Fuentes consultadas el 2026-12-30.
 
 ## Qué ya está resuelto
 
@@ -13,7 +13,7 @@
 5. Se anota la huella de la imagen. Si no se puede anotar, no se envía.
 6. Se llama al proveedor una vez. Si falla, se cobra el máximo y no se reintenta solo.
 
-El proveedor nuevo solo tiene que cumplir `VisionProvider`. **No lo llames desde otro sitio**: te saltarías estos controles.
+El adaptador `OpenAiVisionProvider` (`src/hardwareguard/adapters/openai_vision.py`) sirve para cualquier API compatible con OpenAI. Para otro formato, escribe una clase que cumpla `VisionProvider`. **No lo llames desde otro sitio**: te saltarías estos controles.
 
 ## 1. Elige el proveedor
 
@@ -21,9 +21,34 @@ Revisa si usa tus datos para entrenar, cuánto tiempo los guarda y cuánto cuest
 
 No supongas que acertará las conexiones. En [SCHetch](https://arxiv.org/html/2612.19037), un banco de pruebas de esquemas electrónicos, el mejor modelo obtuvo 51,9 %. Son esquemas y no fotos de protoboard, así que ese dato solo orienta.
 
-## 2. Instala el proxy
+## 2. Configúralo
 
-[LiteLLM](https://docs.litellm.ai/docs/simple_proxy) ofrece una sola API compatible con OpenAI para varios proveedores.
+En la web, abre **Ajustes**, elige el proveedor, pega la clave y pulsa «Guardar y comprobar». Se consulta la lista de modelos, sin generar texto. Algunos proveedores muestran esa lista sin validar la clave, así que la confirmación definitiva es la primera foto.
+
+- **Modelo:** debe aceptar imágenes y poder responder en JSON.
+- **Precios:** son opcionales. Sin ellos, solo se puede limitar en tokens.
+- **Reserva:** el gasto máximo que se aparta antes de cada envío. Los valores iniciales, 6000 de entrada y 4000 de salida, son una estimación **[NO VERIFICADO]**. Los modelos que razonan pueden necesitar más salida.
+
+Desde la terminal, elige el proveedor en `~/.hardwareguard/config.json` y guarda la clave con `hardwareguard key set`, o usa la variable `HARDWAREGUARD_API_KEY`:
+
+```json
+{
+  "version": 1,
+  "vision": {"base_url": "https://openrouter.ai/api/v1", "model": "proveedor/modelo"}
+}
+```
+
+`HARDWAREGUARD_HOME` cambia la carpeta. Ahí se guardan también el gasto (`gasto.sqlite3`) y el registro de envíos (`envios.jsonl`), que contiene huellas y no imágenes.
+
+## 3. Limita el gasto en dos sitios
+
+Fija un tope por sesión y otro por mes en HardwareGuard. Pon además un límite en la cuenta del proveedor y usa una clave exclusiva para este proyecto.
+
+El tope local puede superarse, como mucho, por una revisión: si el proveedor cuenta más tokens de los reservados, se sabe al recibir la respuesta.
+
+## 4. LiteLLM, si lo necesitas
+
+[LiteLLM](https://docs.litellm.ai/docs/simple_proxy) es útil para reunir varias claves o proveedores. No hace falta para empezar.
 
 - **Fija la versión y su huella.** Usa la imagen por `@sha256:…`; nunca `latest`. La propia [guía de seguridad de LiteLLM](https://docs.litellm.ai/docs/proxy/security/supply_chain) lo pide.
 - **Evita las versiones comprometidas** 1.82.7, 1.82.8 y 1.107.0. La última llevaba una firma válida, así que la firma sola no basta: lee también los avisos de seguridad.
@@ -40,42 +65,14 @@ general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
 ```
 
-Las claves van en variables de entorno, nunca en el repositorio.
+Los [presupuestos de LiteLLM](https://docs.litellm.ai/docs/proxy/users) necesitan una base de datos. **Sin ella no bloquean nada**, aunque estén configurados.
 
-## 3. Limita el gasto en dos sitios
+## 5. Si cambias el adaptador
 
-Los [presupuestos de LiteLLM](https://docs.litellm.ai/docs/proxy/users) necesitan una base de datos. **Sin ella no bloquean nada**, aunque estén configurados. Por eso HardwareGuard lleva su propio registro.
-
-Pon además un límite en la cuenta del proveedor y usa una clave exclusiva para este proyecto.
-
-## 4. Escribe el adaptador
-
-Crea `src/hardwareguard/adapters/litellm_vision.py`:
-
-```python
-class LiteLlmVisionProvider:
-    name = "litellm:vision"
-
-    def max_cost(self, image: SanitizedImage) -> Cost:
-        # Entrada máxima de imagen y texto, más el tope de tokens de salida.
-        ...
-
-    def propose(self, image: SanitizedImage, known: Circuit) -> VisionResult:
-        # Una petición, con tiempo límite y sin reintentos.
-        # El texto de la respuesta pasa siempre por parse_proposal().
-        ...
-```
-
-- **Costo:** fija el máximo de tokens de salida en la petición y calcula `max_cost` con ese mismo valor. Usa enteros; el dinero va en millonésimas de dólar.
-- **Imagen:** envía `image.data` como URL `data:` ([formato de visión](https://docs.litellm.ai/docs/completion/vision)). No envíes la imagen original.
-- **Respuesta:** pide [JSON](https://docs.litellm.ai/docs/completion/json_mode) con los campos de `contracts/vision.py`. `parse_proposal` rechaza tensiones, veredictos y pines inexistentes.
-- **Errores:** convierte cualquier fallo de red, tiempo o formato en `VisionError`. No registres claves ni imágenes.
-- **Identificadores:** incluye los componentes de `known` y pide que conserve sus nombres. Si el modelo llama `R2` a la `R1` anterior, la persona verá una resistencia quitada y otra añadida.
-- **Texto de la imagen:** es un dato, no una orden. Aunque engañe al modelo, este solo puede proponer cambios que la persona debe aceptar.
-
-## 5. Pruébalo sin gastar
-
-Sustituye el servidor por uno falso y comprueba respuesta correcta, JSON roto, tiempo agotado y error 429. En los tres últimos casos debe aparecer `PROVIDER_FAILED` y una sola llamada.
+- Haz una sola petición, con tiempo límite y sin reintentos.
+- Pasa siempre la respuesta por `parse_proposal`, que rechaza tensiones, veredictos y pines inexistentes.
+- Convierte cualquier fallo en `VisionError`, sin incluir la clave ni la respuesta.
+- Prueba con el servidor falso de `tests/unit/test_settings.py`: respuesta correcta, JSON roto, tiempo agotado, error 429 y redirección.
 
 ## 6. Primera prueba real
 

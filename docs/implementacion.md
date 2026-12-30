@@ -17,13 +17,14 @@ Define cómo construir las primeras etapas. Las razones están en [`DECISIONES.m
 | Historial y presupuesto | SQLite | 4 |
 | Cámara y detección de cambios | OpenCV con una webcam USB fija | 4 |
 | Lectura de texto para sanitizar | Tesseract, en local | 5 |
-| Proxy de modelos | LiteLLM, fijado por hash; aplazado | 5 |
+| Acceso a modelos | API compatible con OpenAI; LiteLLM opcional | 5 |
+| Agentes de código | Servidor MCP local y una skill | 5 |
 
 Cada dependencia se añade en su etapa, no antes. La web y la cámara son extras opcionales: `check` solo necesita Pydantic.
 
 ## Estructura
 
-Un solo paquete. No hay microservicios ni servidor MCP en la primera versión.
+Un solo paquete. No hay microservicios. La web, la terminal y el servidor MCP son entradas al mismo núcleo.
 
 ```text
 src/hardwareguard/
@@ -34,7 +35,9 @@ src/hardwareguard/
 ├── adapters/     # cámara, visión, almacenamiento
 ├── web/          # interfaz local
 ├── examples/     # circuitos en JSON
+├── mcp_server.py # herramientas para agentes
 └── cli.py
+plugins/          # plugin y skill para agentes
 tests/
 ├── unit/
 └── security/
@@ -185,10 +188,10 @@ Los seis pilares del curso se usan como preguntas al planificar y cerrar cada et
 | --- | --- | --- |
 | Infraestructura | ¿Dónde corre, cuánto cuesta y qué pasa si falla? | Núcleo local; API solo para visión, con tope de gasto |
 | Visión | ¿Qué aporta la imagen y cómo se corrige un error? | Propone conexiones; la persona las confirma (etapa 5) |
-| Herramientas (MCP) | ¿Otro agente necesita usar esta función? | Todavía no; podría exponer la revisión del circuito más adelante |
+| Herramientas (MCP) | ¿Otro agente necesita usar esta función? | Sí: revisar un circuito confirmado y listar componentes, sin red ni archivos |
 | Conocimiento (RAG) | ¿De dónde sale cada dato y se puede citar? | Catálogo con página del datasheet (etapa 2); búsqueda exacta antes que vectorial |
 | Ajuste fino (LoRA) | ¿Hay un fallo medido que solo se corrige entrenando? | No hay datos todavía; primero se evalúa el modelo base |
-| Seguridad | ¿Qué entrada no es confiable y qué puede salir del equipo? | Entrada validada desde la etapa 1; sanitización y proxy en la etapa 5 |
+| Seguridad | ¿Qué entrada no es confiable y qué puede salir del equipo? | Entrada validada desde la etapa 1; sanitización y clave local en la etapa 5 |
 
 La seguridad se revisa en todas las etapas. Las demás áreas solo se aplican cuando aportan algo.
 
@@ -201,7 +204,7 @@ Diseño, código sin conexión y guías, según D23. Todo lo de la columna centr
 | 2 | Catálogo con citas | — |
 | 3 | Informe, corrección manual y perfiles | — |
 | 4 | Detección de cambios con imágenes de prueba y presupuesto con API simulada | Ajuste con una cámara real |
-| 5 | Interfaz de visión, sanitización y proveedor simulado | LiteLLM en marcha, proveedor real y comparación con fotos |
+| 5 | Visión por API, sanitización, ajustes, MCP y plugin | Prueba con un proveedor real y comparación con fotos |
 | 6 | — | Todo |
 
 ### Guías previstas
@@ -211,7 +214,8 @@ Cada guía se escribe junto con el código que explica:
 - [x] [Describir un circuito en JSON e interpretar el informe](guias/01-circuito-e-informe.md).
 - [x] [Añadir una regla eléctrica con sus pruebas](guias/02-agregar-una-regla.md).
 - [x] [Añadir un componente al catálogo con su cita](guias/03-agregar-un-componente.md).
-- [x] [Conectar una API de visión de forma segura](guias/04-conectar-una-api-de-vision.md), sin probar.
+- [x] [Conectar una API de visión de forma segura](guias/04-conectar-una-api-de-vision.md), sin probar con una real.
+- [x] [Formas de uso](guias/05-formas-de-uso.md).
 
 ## Sesión de cámara
 

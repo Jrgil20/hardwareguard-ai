@@ -14,7 +14,8 @@
     <h1>HardwareGuard</h1>
     <div class="segments" role="group" aria-label="Modo de trabajo">
       <button type="button" id="view-manual" aria-pressed="true">Circuito</button>
-      <button type="button" id="view-camera" aria-pressed="false">Cámara simulada</button>
+      <button type="button" id="view-camera" aria-pressed="false">Cámara</button>
+      <button type="button" id="view-settings" aria-pressed="false">Ajustes</button>
     </div>
     <label class="level">Ayuda
       <select id="level">
@@ -27,7 +28,7 @@
 
   <main>
     <section id="camera" aria-labelledby="camera-title" hidden>
-      <h2 id="camera-title" class="sr-only">Cámara simulada</h2>
+      <h2 id="camera-title" class="sr-only">Cámara</h2>
       <ol id="intro" class="intro">
         <li><b>Eliges qué se ve</b> Marcas la zona y compruebas la imagen limpia antes de autorizarla.</li>
         <li><b>Confirmas lo reconocido</b> Dices sí o no a cada componente y conexión.</li>
@@ -54,13 +55,21 @@
         <p id="now-error" class="error" role="alert" hidden></p>
         <div id="now-body"></div>
         <form id="settings" hidden>
-          <fieldset class="choices">
+          <fieldset id="sources" class="choices">
+            <legend>De dónde sale la imagen</legend>
+            <label><input type="radio" name="source" value="simulated" checked><span><b>Simulación</b> Gratis y sin conexión</span></label>
+            <label><input type="radio" name="source" value="photo"><span><b>Una foto</b> De tu montaje</span></label>
+            <label><input type="radio" name="source" value="camera"><span><b>Cámara</b> Sigue el montaje en directo</span></label>
+          </fieldset>
+          <label id="photo-field" class="field" hidden>Foto <input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <label id="camera-field" class="field" hidden>Número de cámara <input id="camera-index" type="number" min="0" max="20" step="1" value="0" required></label>
+          <fieldset id="modes" class="choices">
             <legend>Cuándo revisar</legend>
             <label><input type="radio" name="mode" value="manual"><span><b>Manual</b> Solo cuando lo pidas</span></label>
             <label><input type="radio" name="mode" value="staged" checked><span><b>Por etapas</b> Al terminar cada parte</span></label>
             <label><input type="radio" name="mode" value="continuous"><span><b>Continuo</b> Tras cada cambio</span></label>
           </fieldset>
-          <fieldset class="limits">
+          <fieldset id="limits" class="limits">
             <legend>Gasto máximo</legend>
             <div class="bar">
               <button type="button" data-reviews="1">1 revisión</button>
@@ -107,6 +116,55 @@
       </div>
       <p id="notice" class="notice" role="status" hidden></p>
       <div id="components"></div>
+    </section>
+
+    <section id="preferences" aria-labelledby="preferences-title" hidden>
+      <h2 id="preferences-title" class="sr-only">Ajustes</h2>
+      <form id="provider-form" class="panel">
+        <h3>Reconocer fotos</h3>
+        <p class="muted">Revisar un circuito no necesita clave. Solo hace falta un modelo de visión para leer fotos o tu cámara.</p>
+        <label class="field">Proveedor <select id="provider"><option value="">Ninguno</option></select></label>
+        <p id="provider-note" class="muted" hidden></p>
+        <div id="provider-fields" class="stack" hidden>
+          <label id="base-url-field" class="field">Dirección de la API <input id="base-url" type="url" maxlength="500" placeholder="https://…/v1"></label>
+          <label class="field">Clave de API <input id="api-key" type="password" autocomplete="off" spellcheck="false" maxlength="1000"></label>
+          <p class="muted"><span id="key-note"></span> <button type="button" id="forget-key" class="link" hidden>Borrar clave</button></p>
+          <label class="field">Modelo <input id="model" list="models" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Debe aceptar imágenes"></label>
+          <datalist id="models"></datalist>
+          <details>
+            <summary>Precios y consumo por revisión</summary>
+            <p class="muted">Los precios son opcionales. Sin ellos, el gasto se limita en tokens. Cópialos de la página del proveedor.</p>
+            <div class="pair">
+              <label class="field">USD por millón de tokens de entrada <input id="input-price" type="number" min="0" max="10000" step="any"></label>
+              <label class="field">USD por millón de tokens de salida <input id="output-price" type="number" min="0" max="10000" step="any"></label>
+              <label class="field">Reserva de tokens de entrada <input id="input-tokens" type="number" min="1" max="1000000" step="1" value="6000" required></label>
+              <label class="field">Máximo de tokens de salida <input id="output-tokens" type="number" min="1" max="1000000" step="1" value="4000" required></label>
+            </div>
+          </details>
+        </div>
+        <div class="actions"><button id="save-provider" class="primary">Guardar y comprobar</button></div>
+        <p id="provider-result" role="status"></p>
+      </form>
+
+      <form id="defaults-form" class="panel">
+        <h3>Al empezar</h3>
+        <p class="muted">Con el límite en cero no se envía ninguna imagen. La simulación no gasta dinero.</p>
+        <div class="pair">
+          <label class="field">Nivel de ayuda <select id="default-level"><option value="beginner">Principiante</option><option value="intermediate">Intermedio</option><option value="expert">Experto</option></select></label>
+          <label class="field">Cuándo revisar <select id="default-mode"><option value="">Según el nivel de ayuda</option><option value="manual">Manual</option><option value="staged">Por etapas</option><option value="continuous">Continuo</option></select></label>
+          <label class="field">Límite por sesión <input id="default-session" type="number" min="0" step="any" value="0" required></label>
+          <label class="field">Límite por mes <input id="default-month" type="number" min="0" step="any" value="0" required></label>
+          <label class="field">Medido en <select id="default-unit"><option value="tokens">Tokens</option><option value="micro_usd">Dólares</option></select></label>
+        </div>
+        <div class="actions"><button id="save-defaults" class="primary">Guardar</button></div>
+        <p id="defaults-result" role="status"></p>
+      </form>
+
+      <section class="panel" aria-labelledby="agents-title">
+        <h3 id="agents-title">Usar con tu agente</h3>
+        <p class="muted">Tu agente mira la foto con su propio modelo y HardwareGuard revisa el circuito. No necesitas otra clave. La foto va al proveedor de tu agente sin pasar por la limpieza de esta página. Requiere <a href="https://docs.astral.sh/uv/getting-started/installation/" target="_blank" rel="noreferrer">uv</a>.</p>
+        <div id="agents" class="stack"></div>
+      </section>
     </section>
   </main>
   <script type="module" src="/static/app.js"></script>

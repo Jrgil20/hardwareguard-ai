@@ -4,6 +4,7 @@ import { $, api, el, svg } from "./dom.js";
 import { markOutdated } from "./report.js";
 
 const SUGGESTED_MODE = { beginner: "continuous", intermediate: "staged", expert: "manual" };
+const MAX_PHOTO = 20_000_000;
 const PLAY_MS = 1300;
 const LOW_CONFIDENCE = 0.85;
 const STATUS = {
@@ -15,6 +16,11 @@ const STATUS = {
   sanitization_failed: ["No se pudo limpiar la imagen", "No se envió nada. Comprueba que Tesseract esté instalado."],
   audit_failed: ["No se pudo anotar el envío", "No se envió nada."],
   provider_failed: ["Falló el proveedor", "Se contó el costo máximo y no se reintentará solo."],
+};
+const FOLLOW = {
+  simulated: "Reproduce la simulación para seguir el montaje.",
+  camera: "Pulsa «Observar» para seguir el montaje.",
+  photo: "Se enviará la imagen limpia que autorizaste.",
 };
 const KEEPS_PLAYING = ["watching", "moving", "blurry"];
 
@@ -32,17 +38,26 @@ let changes = null;
 let answers = {};
 let modeChosen = false;
 let savedLimits = null;
+let started = 0;
 
 const visible = () => document.body.dataset.view === "camera";
 const unit = () => $("unit").value;
 const modeInput = (value) => document.querySelector(`input[name=mode][value=${value}]`);
 const mode = () => document.querySelector("input[name=mode]:checked").value;
+const source = () => state?.source ?? document.querySelector("input[name=source]:checked").value;
+const simulated = () => source() === "simulated";
+const costs = () => (simulated() ? estimate.simulated : estimate.real);
+// El límite del mes incluye lo ya gastado; el de la sesión, solo lo de esta.
+const spent = (period) => (state ? state.spent[period] : period === "month" ? estimate.spent[simulated() ? "simulated" : "real"] : null)?.[unit()] ?? 0;
+const needsSetup = () => !state && !simulated() && Boolean(estimate.problem);
+const ended = () => state.source === "simulated" && state.frame >= state.total_frames;
 const button = (textContent, onclick, className = "") => el("button", { type: "button", textContent, onclick, className });
 
 function settings() {
   const factor = unit() === "micro_usd" ? 1_000_000 : 1;
   const amount = (id) => Math.round(Number($(id).value || 0) * factor);
-  return { mode: mode(), unit: unit(), session_limit: amount("session-limit"), month_limit: amount("month-limit") };
+  // Con una foto solo se envía cuando la persona lo pide.
+  return { mode: source() === "photo" ? "manual" : mode(), unit: unit(), session_limit: amount("session-limit"), month_limit: amount("month-limit") };
 }
 
 function money(amount) {
@@ -52,11 +67,34 @@ function money(amount) {
 }
 
 function showLimitText() {
+  const dollars = $("unit").querySelector("[value=micro_usd]");
+  dollars.disabled = costs() !== null && costs().micro_usd === null;
+  if (dollars.disabled && unit() === "micro_usd") {
+    $("unit").value = "tokens";
+    clearLimits();
+  }
   const { session_limit: session, month_limit: month } = settings();
-  const cost = estimate[unit()];
-  const reviews = Math.floor(Math.min(session, month) / cost);
+  const cost = costs()?.[unit()];
+  if (cost === undefined) return;
+  if (!cost) {
+    $("limit-text").textContent = "Este modelo no tiene costo en dólares. Puedes limitarlo en tokens.";
+    return;
+  }
+  const reviews = Math.max(0, Math.floor(Math.min(session - spent("session"), month - spent("month")) / cost));
   const reach = reviews === 1 ? "Alcanza para una revisión." : `Alcanza para ${reviews.toLocaleString("es")} revisiones.`;
-  $("limit-text").textContent = `${reviews ? reach : "No alcanza: no se enviará nada."} Cada una reserva hasta ${money(cost)} simulados.`;
+  $("limit-text").textContent = `${reviews ? reach : "No alcanza: no se enviará nada."} Cada una reserva hasta ${money(cost)}${simulated() ? " simulados" : ""}.`;
+}
+
+const sentence = (text) => `${text[0].toUpperCase()}${text.slice(1)}.`;
+
+function clearLimits() {
+  // Los topes no se convierten: 5000 tokens no son 5000 dólares.
+  $("session-limit").value = $("month-limit").value = 0;
+  setLimitStep();
+}
+
+function setLimitStep() {
+  for (const id of ["session-limit", "month-limit"]) $(id).step = unit() === "micro_usd" ? "any" : "1";
 }
 
 function fail(message = "") {
@@ -88,7 +126,7 @@ async function play() {
   // Cada imagen se pide al terminar la anterior: nunca se acumulan.
   while (playing) {
     await run(() => step(false));
-    if (!visible() || !state || !KEEPS_PLAYING.includes(state.status) || !state.authorized || state.frame >= state.total_frames) playing = false;
+    if (!visible() || !state || !KEEPS_PLAYING.includes(state.status) || !state.authorized || ended()) playing = false;
     if (playing) await new Promise((resolve) => { setTimeout(resolve, PLAY_MS); });
   }
   render();
@@ -104,10 +142,26 @@ async function loadChanges() {
   changes = await api("/api/session/changes", { circuit: circuit() });
 }
 
+function base64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1] ?? "");
+    reader.onerror = () => reject(new Error("No se pudo leer la foto."));
+    reader.readAsDataURL(file);
+  });
+}
+
 async function start() {
   if (!$("settings").reportValidity()) return;
+  const [file] = $("photo").files;
+  if (source() === "photo" && !file) return fail("Elige primero una foto.");
+  if (source() === "photo" && file.size > MAX_PHOTO) return fail("La foto supera los 20 MB.");
   await run(async () => {
-    state = await api("/api/session/start", settings());
+    const body = { ...settings(), source: source() };
+    if (body.source === "camera") body.camera = Number($("camera-index").value);
+    if (body.source === "photo") body.photo = await base64(file);
+    state = await api("/api/session/start", body);
+    started += 1;
     preview = changes = roi = null;
     masks = [];
     answers = {};
@@ -157,10 +211,21 @@ const confirmChanges = () => run(async () => {
   load(result.circuit);
 });
 
+const openSettings = () => document.dispatchEvent(new Event("open-settings"));
+
 function setupStep() {
+  const title = "Revisa un montaje real o simulado";
+  if (needsSetup()) {
+    return {
+      title,
+      text: `Para leer imágenes propias ${estimate.problem}. También puedes pedírselo a tu agente de código, sin otra clave.`,
+      settings: true,
+      actions: [button("Abrir ajustes", openSettings, "primary")],
+    };
+  }
   return {
-    title: "Sigue un montaje con la cámara",
-    text: "Es una simulación con imágenes preparadas, sin conexión ni gasto real.",
+    title,
+    text: simulated() ? "La simulación usa imágenes preparadas, sin conexión ni gasto real." : `Las imágenes que autorices irán a ${estimate.destination}. El límite por mes suma tus sesiones anteriores.`,
     settings: true,
     actions: [button("Empezar", start, "primary")],
   };
@@ -194,7 +259,10 @@ function consentStep() {
       el("div", { className: "segments", role: "group", ariaLabel: "Qué dibujar" }, choice("roi", "Zona que se envía"), choice("mask", "Parte que se tapa")),
       el("p", { className: "muted" }, `Ahora: ${roi ? "zona elegida" : "imagen completa"}${covered}. `, roi || masks.length ? button("Borrar marcas", () => { roi = null; masks = []; render(); }, "link") : null),
     ],
-    actions: [button("Ver lo que se enviaría", makePreview, "primary")],
+    actions: [
+      button("Ver lo que se enviaría", makePreview, "primary"),
+      source() === "camera" ? button("Actualizar imagen", () => run(() => step(false))) : null,
+    ].filter(Boolean),
   };
 }
 
@@ -226,20 +294,22 @@ function changesStep() {
 
 function watchStep() {
   const { status } = state;
-  const ended = state.frame >= state.total_frames && status === "watching";
-  let [title, text] = STATUS[status] ?? ["Listo para continuar", "Reproduce la simulación para seguir el montaje."];
-  if (ended) [title, text] = ["Fin de la simulación", "Puedes reiniciarla y probar otro modo o límite."];
-  else if (!state.last_review && status === "moving") text = "Reproduce la simulación para seguir el montaje.";
+  const photo = source() === "photo";
+  let [title, text] = STATUS[status] ?? ["Listo para continuar", FOLLOW[source()]];
+  if (photo && KEEPS_PLAYING.includes(status)) [title, text] = state.last_review ? ["Foto revisada", "Corrige el circuito si hace falta o abre otra foto."] : ["Foto lista para enviar", FOLLOW.photo];
+  else if (ended() && status === "watching") [title, text] = ["Fin de la simulación", "Puedes reiniciarla y probar otro modo o límite."];
+  else if (!state.last_review && status === "moving") text = FOLLOW[source()];
+  if (status === "provider_failed" && state.error) text = `${sentence(state.error)} ${text}`;
   const blocked = status === "budget_blocked";
-  const now = button("Revisar ahora", () => run(() => step(true)), status === "pending" ? "primary" : "");
+  const now = button(photo ? "Enviar y reconocer" : "Revisar ahora", () => run(() => step(true)), status === "pending" || (photo && !state.last_review && !blocked) ? "primary" : "");
   now.disabled = playing;
   const limits = button("Cambiar límite", editLimits, blocked ? "primary" : "quiet");
   const limit = settings().session_limit;
-  const spent = state.spent.session[unit()];
+  const used = spent("session");
   const meter = el("div", { className: "meter" },
-    el("span", { textContent: `Gasto simulado: ${money(spent)} de ${money(limit)}` }),
-    el("progress", { max: Math.max(limit, 1), value: spent, ariaLabel: "Gasto de la sesión" }));
-  return { title: !state.last_review && status === "moving" ? "Encuadre autorizado" : title, text, body: [meter], actions: blocked ? [limits, now] : [now, limits] };
+    el("span", { textContent: `Gasto${simulated() ? " simulado" : ""}: ${money(used)} de ${money(limit)}` }),
+    el("progress", { max: Math.max(limit, 1), value: used, ariaLabel: "Gasto de la sesión" }));
+  return { title: !photo && !state.last_review && status === "moving" ? "Encuadre autorizado" : title, text, body: [meter], actions: blocked ? [limits, now] : [now, limits] };
 }
 
 function currentStep() {
@@ -259,6 +329,11 @@ function renderStep() {
   $("now-text").textContent = now.text;
   $("now-body").replaceChildren(...(now.body ?? []).filter(Boolean));
   $("settings").hidden = !now.settings;
+  $("sources").hidden = Boolean(state);
+  $("photo-field").hidden = Boolean(state) || source() !== "photo" || needsSetup();
+  $("camera-field").hidden = Boolean(state) || source() !== "camera" || needsSetup();
+  $("modes").hidden = source() === "photo" || needsSetup();
+  $("limits").hidden = needsSetup();
   if (now.settings) showLimitText();
   $("now-actions").replaceChildren(...now.actions);
   fail();
@@ -271,21 +346,24 @@ function renderViewer() {
   $("viewer").hidden = $("transport").hidden = !state;
   $("intro").hidden = Boolean(state);
   if (!state) return;
-  const source = preview?.image ?? `/api/session/frame?n=${state.frame}`;
-  if ($("frame").getAttribute("src") !== source) $("frame").src = source;
-  $("frame").alt = preview ? "Imagen limpia que se enviaría" : `Imagen simulada: ${state.description}`;
+  const picture = preview?.image ?? `/api/session/frame?s=${started}&n=${state.frame}`;
+  if ($("frame").getAttribute("src") !== picture) $("frame").src = picture;
+  $("frame").alt = preview ? "Imagen limpia que se enviaría" : `${simulated() ? "Imagen simulada" : "Imagen"}: ${state.description}`;
   const drawing = !state.authorized && !preview && !state.pending;
   $("viewer").classList.toggle("drawing", drawing);
   $("viewer-tag").textContent = preview ? "Imagen limpia" : drawing ? "Original, solo en tu equipo" : state.description;
   drawBoxes();
 
-  const ended = state.frame >= state.total_frames;
-  const locked = !state.authorized || state.pending || savedLimits !== null || ended;
+  const locked = !state.authorized || state.pending || savedLimits !== null || ended();
   const waiting = ["pending", "budget_blocked"].includes(state.status) || sourcesWithoutVoltage().length > 0;
-  $("play").textContent = playing ? "Pausar" : "Reproducir";
+  $("play").textContent = playing ? "Pausar" : source() === "camera" ? "Observar" : "Reproducir";
   $("play").className = locked || waiting ? "" : "primary";
   $("play").disabled = locked && !playing;
   $("next").disabled = locked || playing;
+  $("play").hidden = $("next").hidden = source() === "photo";
+  $("strip").hidden = $("frame-text").hidden = !simulated();
+  $("restart").textContent = { simulated: "Reiniciar", photo: "Usar otra imagen", camera: "Terminar" }[source()];
+  if (!simulated()) return;
   $("frame-text").textContent = `Imagen ${state.frame} de ${state.total_frames}`;
   $("strip").replaceChildren(...Array.from({ length: state.total_frames }, (_, index) => el("li", { className: index + 1 === state.frame ? "here" : index + 1 < state.frame ? "past" : "" })));
 }
@@ -317,13 +395,24 @@ function drawBoxes() {
 
 export async function openCamera() {
   try {
-    estimate ??= await api("/api/session/estimate");
+    estimate = await api("/api/session/estimate");
     render();
   } catch (error) {
     $("now-title").textContent = "La cámara no está disponible";
-    $("now-text").textContent = "Instala todos los extras con «uv sync --all-extras» y vuelve a abrir el programa.";
+    $("now-text").textContent = "Comprueba la instalación con «hardwareguard doctor».";
     fail(error.message);
   }
+}
+
+export function prefill({ mode: preferred, limits, level }) {
+  if (state) return;
+  modeChosen = preferred !== null;
+  modeInput(preferred ?? SUGGESTED_MODE[level]).checked = true;
+  $("unit").value = limits.unit;
+  setLimitStep();
+  const factor = limits.unit === "micro_usd" ? 1_000_000 : 1;
+  $("session-limit").value = limits.session / factor;
+  $("month-limit").value = limits.month / factor;
 }
 
 export function leaveCamera() {
@@ -360,6 +449,7 @@ $("boxes").onpointerup = () => {
 };
 $("frame").onload = () => {
   if (!preview) size = { width: $("frame").naturalWidth, height: $("frame").naturalHeight };
+  if (!preview) $("viewer").style.setProperty("--ratio", size.width / size.height);
   drawBoxes();
 };
 
@@ -368,6 +458,8 @@ $("next").onclick = () => run(() => step(false));
 $("restart").onclick = () => {
   if (busy) return;
   playing = false;
+  // Apaga la cámara y vuelve a leer el gasto del mes.
+  api("/api/session/stop", {}).catch(() => {}).then(openCamera);
   state = preview = changes = savedLimits = null;
   clear();
   render();
@@ -375,17 +467,16 @@ $("restart").onclick = () => {
 $("settings").onsubmit = (event) => event.preventDefault();
 $("settings").oninput = (event) => {
   if (event.target.name === "mode") modeChosen = true;
-  if (event.target.id === "unit") {
-    // Los topes no se convierten: 5000 tokens no son 5000 dólares.
-    $("session-limit").value = $("month-limit").value = 0;
-    for (const id of ["session-limit", "month-limit"]) $(id).step = unit() === "micro_usd" ? "0.001" : "1";
-  }
-  showLimitText();
+  if (event.target.id === "unit") clearLimits();
+  if (event.target.name === "source") render();
+  else showLimitText();
 };
 for (const preset of document.querySelectorAll("[data-reviews]")) {
   preset.onclick = () => {
-    const amount = Number(preset.dataset.reviews) * estimate[unit()];
-    $("session-limit").value = $("month-limit").value = unit() === "micro_usd" ? amount / 1_000_000 : amount;
+    const amount = Number(preset.dataset.reviews) * costs()[unit()];
+    const factor = unit() === "micro_usd" ? 1_000_000 : 1;
+    $("session-limit").value = amount && (spent("session") + amount) / factor;
+    $("month-limit").value = amount && (spent("month") + amount) / factor;
     showLimitText();
   };
 }
