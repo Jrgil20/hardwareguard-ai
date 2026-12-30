@@ -7,7 +7,7 @@ Fase actual: diseño, código sin conexión y guías. El proyecto no se terminar
 - **Disponible:** `hardwareguard check`, con el formato JSON del circuito y las reglas HG001, HG002 y HG003.
 - **Siguiente paso:** etapa 2, límites de ESP32-WROOM-32 y ATmega2560 con cita a sus datasheets oficiales. Ver el [plan de implementación](docs/implementacion.md).
 - **No hace falta todavía:** cámara, GPU, API ni gasto en modelos.
-- **Aplazado:** proveedor de visión, detección de cambios y costo por revisión.
+- **Aplazado:** elección del proveedor de visión, ajuste de la detección de cambios con una cámara real y costo por revisión.
 
 ## Historial
 
