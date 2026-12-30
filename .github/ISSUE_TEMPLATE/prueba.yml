@@ -1,6 +1,6 @@
-name: Resultado de una prueba
-description: Cuenta cómo te fue con HardwareGuard, haya funcionado o no.
-title: "Prueba: "
+name: Contar una prueba
+description: Lo probaste y quieres contar cómo te fue, bien o mal.
+title: "[prueba] "
 body:
   - type: markdown
     attributes:

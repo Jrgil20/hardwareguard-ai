@@ -5,7 +5,7 @@ title: Ayúdanos a probar
 
 HardwareGuard es un prototipo y falta probarlo con equipos reales. Elige una prueba, hazla y cuéntanos qué pasó. También sirve saber que algo funcionó.
 
-**[Enviar mi resultado](https://github.com/Jrgil20/hardwareguard-ai/issues/new?template=prueba.yml)**: es un formulario de GitHub y necesitas una cuenta.
+**[Enviar mi resultado](https://github.com/Jrgil20/hardwareguard-ai/issues/new?template=prueba.yml)**: es un formulario de GitHub y necesitas una cuenta. Si usas un agente de IA, dile: «quiero colaborar con Jrgil20/hardwareguard-ai, sigue su [CONTRIBUTING.md](https://github.com/Jrgil20/hardwareguard-ai/blob/main/CONTRIBUTING.md)».
 
 > **Antes de empezar:** usa solo montajes de baja tensión en protoboard, nunca conectados a la red eléctrica. No conectes la alimentación solo porque el resultado diga «sin fallas detectadas».
 
