@@ -1,7 +1,12 @@
-# Status — PoC planned (not implemented)
+# Estado
 
-**Decided 2026-12-03.** HardwareGuard AI continues as a reduced-scope PoC after the core course deliverable (DevSecOps Local). This repository still holds only the specification, course requirements, and agent rules; there is no code yet.
+**Actualizado el 2026-12-30. Diseño listo para empezar la etapa 1; todavía no hay código.**
 
-- **In scope for the PoC:** VLM over protoboard photos, deterministic ERC (VCC–GND, 5V→3.3V, LED without resistor), hybrid RAG with datasheet citations, MCP allowlist and path guard, security guardrails and hash-chain audit.
-- **Out of initial scope:** full SPICE/KiCAD-MCP integration and the 1,500-pair LoRA dataset.
-- **Cross-project plan:** `proyecto/docs/09-roadmap-nucleo-poc-spark.md` in the parent repository.
+- **Siguiente paso:** formato JSON del circuito y reglas HG001, HG002 y HG003, según el [plan de implementación](docs/implementacion.md).
+- **No hace falta todavía:** cámara, GPU, API ni gasto en modelos.
+- **Pendiente de medir:** proveedor de visión, detección de cambios y costo por revisión.
+
+## Historial
+
+- **2026-12-30:** rediseño sin DGX Spark, con núcleo determinista, visión por API y cámara conectada. Ver [`DECISIONES.md`](DECISIONES.md).
+- **2026-12-03:** se planteó como PoC reducido, posterior al proyecto principal del curso.

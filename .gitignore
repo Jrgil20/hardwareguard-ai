@@ -20,3 +20,6 @@ workspace/audits/*.json
 workspace/audits/*.jsonl
 workspace/simulations/*
 !workspace/audits/.gitkeep
+
+# Camera captures
+captures/
