@@ -1,0 +1,35 @@
+# GitHub Pages lee esta carpeta de `main`. No hay que construir nada.
+title: HardwareGuard
+lang: es
+baseurl: /hardwareguard-ai
+repo: https://github.com/Jrgil20/hardwareguard-ai
+exclude: [historico]
+
+kramdown:
+  syntax_highlighter_opts:
+    disable: true
+
+defaults:
+  - scope: { path: "" }
+    values: { layout: default }
+
+# Menú de las guías. Una página nueva se añade aquí.
+menu:
+  - titulo: Empezar
+    paginas:
+      - { archivo: index.html, nombre: Inicio }
+      - { archivo: instalar.md, nombre: Instalar }
+      - { archivo: instalar-agente.md, nombre: Instalar en un agente }
+      - { archivo: guias/05-formas-de-uso.md, nombre: Formas de uso }
+  - titulo: Usar
+    paginas:
+      - { archivo: guias/07-wokwi.md, nombre: Proyectos de Wokwi }
+      - { archivo: guias/06-camaras.md, nombre: Cámaras }
+      - { archivo: guias/04-conectar-una-api-de-vision.md, nombre: API de visión }
+      - { archivo: guias/01-circuito-e-informe.md, nombre: Circuito en JSON e informe }
+  - titulo: Contribuir
+    paginas:
+      - { archivo: guias/02-agregar-una-regla.md, nombre: Añadir una regla }
+      - { archivo: guias/03-agregar-un-componente.md, nombre: Añadir un componente }
+      - { archivo: guias/08-actualizar-y-publicar.md, nombre: Actualizar y publicar }
+      - { archivo: implementacion.md, nombre: Plan de implementación }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import importlib.metadata
 import importlib.util
 import json
 import shutil
@@ -71,6 +72,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="hardwareguard", description="Revisa circuitos de baja tensión."
     )
+    parser.add_argument("--version", action="version", version=f"hardwareguard {_version()}")
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="revisa un circuito en JSON o un proyecto de Wokwi")
     check.add_argument("circuit", type=Path, help="circuito en JSON, diagram.json o ZIP de Wokwi")
@@ -120,6 +122,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     return _check(args)
 
 
+def _version() -> str:
+    """Versión, canal y commit, según lo que anotó el instalador (PEP 610)."""
+    try:
+        package = importlib.metadata.distribution("hardwareguard")
+    except importlib.metadata.PackageNotFoundError:
+        return "sin instalar"
+    source = json.loads(package.read_text("direct_url.json") or "{}")
+    git = source.get("vcs_info")
+    if not git:
+        return f"{package.version} (copia local)" if source else package.version
+    revision = git.get("requested_revision") or "main"
+    channel = "alfa" if revision == "main" else revision
+    return f"{package.version} ({channel}, {git['commit_id'][:7]})"
+
+
 def _mcp() -> int:
     try:
         from hardwareguard.mcp_server import main as run_server
@@ -132,6 +149,7 @@ def _mcp() -> int:
 
 def _doctor() -> int:
     store = SettingsStore()
+    print(f"Versión: {_version()}")
     print("Revisar circuitos: listo")
     for name, module in (("Interfaz web", "uvicorn"), ("Cámara y fotos", "cv2"), ("MCP", "mcp")):
         found = importlib.util.find_spec(module) is not None

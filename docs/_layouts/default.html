@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title | escape }} | HardwareGuard</title>
+  <meta name="description" content="HardwareGuard revisa circuitos de baja tensión con reglas y datasheets. Código abierto, se ejecuta en tu equipo.">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="{{ '/assets/fonts/atkinson-next.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ '/assets/sitio.css' | relative_url }}">
+  <script type="module" src="{{ '/assets/sitio.js' | relative_url }}"></script>
+</head>
+<body class="{% if page.path == 'index.html' %}home{% else %}guide{% endif %}">
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header>
+    <a class="brand" href="{{ '/index.html' | relative_url }}">HardwareGuard</a>
+    <nav aria-label="Principal">
+      <a href="{{ '/instalar.html' | relative_url }}">Instalar</a>
+      <a href="{{ '/guias/05-formas-de-uso.html' | relative_url }}">Guías</a>
+      <a href="{{ site.repo }}">GitHub</a>
+    </nav>
+  </header>
+  <div class="layout">
+    <details class="menu" id="menu" open>
+      <summary>Todas las guías</summary>
+      <nav aria-label="Guías">
+        {% for seccion in site.menu %}
+        <h2>{{ seccion.titulo }}</h2>
+        <ul>
+          {% for item in seccion.paginas %}
+          <li><a href="{{ item.archivo | replace: '.md', '.html' | prepend: '/' | relative_url }}"{% if page.path == item.archivo %} aria-current="page"{% endif %}>{{ item.nombre }}</a></li>
+          {% endfor %}
+        </ul>
+        {% endfor %}
+      </nav>
+    </details>
+    <main id="contenido">
+{{ content }}
+      <footer><a href="{{ site.repo }}/blob/main/docs/{{ page.path }}">Ver o corregir esta página en GitHub</a> <span>Licencia Apache-2.0. Prototipo: no es un dispositivo de seguridad.</span></footer>
+    </main>
+    <nav class="contents" id="contents" aria-labelledby="contents-title" hidden><h2 id="contents-title">En esta página</h2><ul></ul></nav>
+  </div>
+</body>
+</html>

@@ -33,7 +33,7 @@ Tú describes el circuito, la persona lo confirma y unas reglas deterministas da
 Si no tienes `check_circuit`, usa la terminal. Requiere [uv](https://docs.astral.sh/uv/). Haz igualmente los pasos 1 a 4, escribe `circuito.json` y ejecuta:
 
 ```bash
-uvx --from "git+https://github.com/Jrgil20/hardwareguard-ai" hardwareguard check circuito.json --json
+uvx --from "git+https://github.com/Jrgil20/hardwareguard-ai@estable" hardwareguard check circuito.json --json
 ```
 
 `check` también lee un `diagram.json` o ZIP de Wokwi. Muestra a la persona los avisos que imprime y confirma con ella las conexiones y los modos antes de dar el resultado.

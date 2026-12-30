@@ -25,6 +25,7 @@ Read [`DECISIONES.md`](./DECISIONES.md) and [`docs/implementacion.md`](./docs/im
 - Do not call real model APIs from tests or development. Use the simulated provider or a fake local server, and document untested integrations as untested.
 - Users enter their own key in the web settings, `hardwareguard key set` or `HARDWAREGUARD_API_KEY` plus `HARDWAREGUARD_API_URL`. A key is only sent to the address it was given for (`SettingsStore.key_for`). Never ask for it in chat, return it, log it or accept it as an argument.
 - The web server requires the per-run link code (`web/access.py`). Keep every new route behind it; never log or store the code.
+- GitHub Pages serves `docs/` from `main` with Jekyll; there is no build step. Install steps live only in `docs/instalar.md` and `docs/instalar-agente.md`; keep commands tested or marked as untested. Link to files outside `docs/` with full GitHub URLs.
 - The public demo (`demo/`, `web/demo.py`) has no keys, photos, camera or third-party requests. It reuses `web/static/`; run `demo/build.py` after changing `index.html`, and keep server calls in `static/api.js`.
 - Wokwi import (`adapters/wokwi.py`) reads files in memory only: no network, extraction or code execution. Anything ambiguous stays unknown and produces a notice.
 - The MCP server is read-only: no network, files, camera or keys. It gives no verdict until the user confirms the circuit.
@@ -35,6 +36,7 @@ Read [`DECISIONES.md`](./DECISIONES.md) and [`docs/implementacion.md`](./docs/im
 
 ## Quality
 
+- Before finishing a change, follow the table in `docs/guias/08-actualizar-y-publicar.md` and update every file it lists. Releases, tags and the `estable` branch need the owner's approval.
 - Before committing: `uv run ruff check .`, `uv run ruff format --check .` and `uv run pytest`.
 - Write AAA tests. Include cases for malformed input, and path traversal or prompt injection where the change exposes them.
 - The license is Apache-2.0. Check dependency licenses before adding them; avoid PyMuPDF (AGPL-3.0 or commercial).
