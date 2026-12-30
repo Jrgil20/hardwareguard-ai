@@ -1,3 +1,5 @@
+export { api } from "./api.js";
+
 // Todo el texto externo se inserta con textContent, nunca como HTML.
 export const $ = (id) => document.getElementById(id);
 
@@ -25,16 +27,3 @@ export function select(options, value, onchange) {
 }
 
 export const volts = (value) => `${value.toLocaleString("es")} V`;
-
-export async function api(path, body) {
-  const options = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-  let response;
-  try {
-    response = await fetch(path, options);
-  } catch {
-    throw new Error("No hay respuesta del programa. Comprueba que siga abierto en la terminal.");
-  }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? "El programa no respondió correctamente");
-  return data;
-}

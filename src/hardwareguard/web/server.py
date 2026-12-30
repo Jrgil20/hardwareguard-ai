@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import tempfile
 import threading
 import webbrowser
-from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -20,12 +18,10 @@ from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from hardwareguard.adapters.settings import SettingsError, SettingsStore
-from hardwareguard.application.profiles import AssistanceLevel, present
-from hardwareguard.application.review import review_circuit
-from hardwareguard.catalog import load_catalog
-from hardwareguard.contracts.circuit import MAX_INPUT_BYTES, InvalidCircuitError, parse_circuit
-from hardwareguard.contracts.report import PresentationOutput
+from hardwareguard.application.profiles import AssistanceLevel
+from hardwareguard.contracts.circuit import MAX_INPUT_BYTES, InvalidCircuitError
 from hardwareguard.web.access import Access
+from hardwareguard.web.content import example_circuits, part_pins, review_json
 
 if TYPE_CHECKING:
     from hardwareguard.web.session import SessionPanel
@@ -38,12 +34,6 @@ _STATIC = Path(__file__).parent / "static"
 _OPENING = (
     '<!doctype html><title>HardwareGuard</title><meta http-equiv="refresh" content="0;url=/">'
 )
-_EXAMPLES = {
-    "mega_a_esp32": "Salida de 5 V hacia un ESP32",
-    "led_sin_resistencia": "LED sin resistencia",
-    "led_con_resistencia": "LED con resistencia",
-    "cortocircuito": "Cortocircuito",
-}
 _HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
@@ -135,27 +125,11 @@ async def index(request: Request) -> Response:
 
 
 async def catalog(request: Request) -> Response:
-    entries = (load_catalog().find(part) for part in load_catalog().parts())
-    return JSONResponse(
-        {
-            entry.part: [pin for limit in entry.limits for pin in limit.pins]
-            for entry in entries
-            if entry is not None
-        }
-    )
+    return JSONResponse(part_pins())
 
 
 async def examples(request: Request) -> Response:
-    folder = files("hardwareguard") / "examples"
-    return JSONResponse(
-        [
-            {
-                "name": title,
-                "circuit": json.loads((folder / f"{name}.json").read_text("utf-8")),
-            }
-            for name, title in _EXAMPLES.items()
-        ]
-    )
+    return JSONResponse(example_circuits())
 
 
 async def review(request: Request) -> Response:
@@ -164,13 +138,11 @@ async def review(request: Request) -> Response:
     except ValueError:
         return error("nivel de ayuda no válido", 422)
     try:
-        circuit = parse_circuit(await read_body(request))
+        return JSONResponse(review_json(await read_body(request), level))
     except BodyTooLargeError:
         return error("el circuito es demasiado grande", 413)
     except InvalidCircuitError as reason:
         return error(str(reason), 422)
-    presentation = present(review_circuit(circuit, load_catalog()), level)
-    return JSONResponse(PresentationOutput.from_presentation(presentation).model_dump(mode="json"))
 
 
 def session_routes(panel: SessionPanel) -> list[Route]:

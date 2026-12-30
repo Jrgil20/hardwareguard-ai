@@ -1,5 +1,6 @@
 // Sesión de cámara: una sola acción principal en cada momento.
 import { circuit, clear, load, onChange, sourcesWithoutVoltage } from "./circuit.js";
+import { HELP, frameUrl } from "./api.js";
 import { $, api, el, svg } from "./dom.js";
 import { markOutdated } from "./report.js";
 
@@ -376,7 +377,7 @@ function renderViewer() {
   $("viewer").hidden = $("transport").hidden = !state;
   $("intro").hidden = Boolean(state);
   if (!state) return;
-  const picture = preview?.image ?? `/api/session/frame?s=${started}&n=${state.frame}`;
+  const picture = preview?.image ?? frameUrl(started, state.frame);
   if ($("frame").getAttribute("src") !== picture) $("frame").src = picture;
   $("frame").alt = preview ? "Imagen limpia que se enviaría" : `${simulated() ? "Imagen simulada" : "Imagen"}: ${state.description}`;
   const drawing = !state.authorized && !preview && !state.pending;
@@ -428,8 +429,8 @@ export async function openCamera() {
     estimate = await api("/api/session/estimate");
     render();
   } catch (error) {
-    $("now-title").textContent = "La cámara no está disponible";
-    $("now-text").textContent = "Comprueba la instalación con «hardwareguard doctor».";
+    $("now-title").textContent = "No se pudo abrir esta vista";
+    $("now-text").textContent = HELP;
     fail(error.message);
   }
 }

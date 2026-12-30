@@ -322,6 +322,18 @@ Pedida por el autor. Escuchar solo en `127.0.0.1` frena a otros equipos, pero no
 
 **No protege** de un programa que corra con tu mismo usuario: puede leer tus archivos y tu navegador. Las cookies tampoco distinguen puertos, así que no abras otras páginas de `127.0.0.1` en las que no confíes mientras usas HardwareGuard.
 
+### D31 — Demo pública sin clave
+
+Pedida por el autor. Es una página estática para GitHub Pages con el editor, los ejemplos y la simulación.
+
+- **Usa la misma interfaz y las mismas reglas**, no una copia: Python corre en el navegador con [Pyodide](https://pyodide.org/en/stable/usage/packages-in-pyodide.html). La alternativa, reescribir las reglas en JavaScript, crearía dos veredictos que mantener iguales.
+- **No tiene claves, fotos ni cámara.** Tesseract no corre ahí, y sin él no se pueden tapar los textos. En la simulación, ese tapado también es simulado y la página lo avisa.
+- **No carga nada de otros sitios.** La compilación descarga Pyodide 314.0.8 y comprueba su huella SHA-256; la política de contenido solo permite conectarse a la propia página.
+- **Se publica a mano**, nunca al fusionar.
+- **Costo:** la página pesa 29 MB. Unos 14 MB son para la simulación y solo se descargan al abrirla.
+
+**Aplazado: usar una clave en la demo.** OpenAI pide [no usar claves en navegadores](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety), y los sitios de proyecto de un usuario [comparten dominio](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Si se retoma, la opción es [OpenRouter con OAuth](https://openrouter.ai/docs/guides/overview/auth/oauth), con límite y vencimiento, la clave solo en memoria y el tapado de textos resuelto antes. Fuentes consultadas el 2026-12-30.
+
 ## Pendiente de medir
 
 Queda aplazado hasta que se conecte una API o una cámara real:

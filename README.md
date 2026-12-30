@@ -16,6 +16,8 @@ Todas usan las mismas reglas y dan el mismo veredicto. Necesitas [uv](https://do
 | Que tu agente revise tu montaje | Plugin, MCP o skill | No: mira la foto con su modelo |
 | Modificarlo o integrarlo | Clonar el repositorio | Solo para fotos y cámara |
 
+También hay una [demo sin clave](demo/README.md) que corre entera en el navegador. Todavía no está publicada.
+
 ### Interfaz web
 
 ```bash

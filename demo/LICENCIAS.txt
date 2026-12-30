@@ -1,0 +1,13 @@
+HardwareGuard AI: Apache-2.0 (LICENSE.txt). https://github.com/Jrgil20/hardwareguard-ai
+
+Esta demo incluye, sin modificar:
+
+- Pyodide 314.0.8, MPL-2.0. Código: https://github.com/pyodide/pyodide/tree/314.0.8
+- Python 3.14, PSF-2.0. https://docs.python.org/3/license.html
+- Pydantic, pydantic-core, annotated-types y typing-inspection, MIT. https://github.com/pydantic
+- typing-extensions, PSF-2.0. https://github.com/python/typing_extensions
+- NumPy, BSD-3-Clause. https://github.com/numpy/numpy
+- OpenCV, Apache-2.0. https://github.com/opencv/opencv-python
+- Atkinson Hyperlegible Next y Mono, OFL-1.1 (carpeta fonts).
+
+Cada paquete de Python (.whl) contiene los textos de licencia de sus componentes.

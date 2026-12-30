@@ -6,9 +6,10 @@ Las reglas son las mismas en todas. Cambia quién mira la foto y qué hay que in
 | --- | --- | --- |
 | Interfaz web | La API que elijas en Ajustes | Sí |
 | Agente con plugin, MCP o skill | El modelo de tu agente | **No** |
+| [Demo en el navegador](../../demo/README.md) | Nadie: las imágenes son simuladas | No hace falta: no se envía nada |
 | Terminal con un circuito en JSON | Nadie | No hace falta: no se envía nada |
 
-Todas necesitan [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Todas, salvo la demo, necesitan [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ## Claude Code
 
