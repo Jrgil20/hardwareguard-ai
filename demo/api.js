@@ -32,6 +32,8 @@ async function prepareImages(python) {
   say("Preparando la simulación. La primera vez puede tardar unos segundos.");
   try {
     await python.loadPackage("opencv-python", { messageCallback: () => {} });
+    // Pyodide no lanza un error si falla la descarga.
+    if (!python.loadedPackages["opencv-python"] || !python.loadedPackages.numpy) throw new Error("descarga incompleta");
     say("");
   } catch (error) {
     console.error(error);
@@ -42,7 +44,13 @@ async function prepareImages(python) {
 }
 
 function call(demo, path, body) {
-  const result = JSON.parse(demo.call(path, body === undefined ? undefined : JSON.stringify(body)));
+  let result;
+  try {
+    result = JSON.parse(demo.call(path, body === undefined ? undefined : JSON.stringify(body)));
+  } catch (error) {
+    console.error(error);
+    throw new Error("La demo falló. Recarga la página para volver a empezar.");
+  }
   if (result.error) throw new Error(result.error);
   return result.data;
 }
@@ -56,5 +64,7 @@ export async function api(path, body) {
   if (state?.frame) frame = { key: state.frame, url: call(demo, "/api/session/frame") };
   return data;
 }
+
+export const HELP = "Puedes seguir usando el editor de circuitos.";
 
 export const frameUrl = () => frame.url;

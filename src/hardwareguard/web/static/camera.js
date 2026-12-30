@@ -1,6 +1,6 @@
 // Sesión de cámara: una sola acción principal en cada momento.
 import { circuit, clear, load, onChange, sourcesWithoutVoltage } from "./circuit.js";
-import { frameUrl } from "./api.js";
+import { HELP, frameUrl } from "./api.js";
 import { $, api, el, svg } from "./dom.js";
 import { markOutdated } from "./report.js";
 
@@ -429,8 +429,8 @@ export async function openCamera() {
     estimate = await api("/api/session/estimate");
     render();
   } catch (error) {
-    $("now-title").textContent = "La cámara no está disponible";
-    $("now-text").textContent = "Comprueba la instalación con «hardwareguard doctor».";
+    $("now-title").textContent = "No se pudo abrir esta vista";
+    $("now-text").textContent = HELP;
     fail(error.message);
   }
 }

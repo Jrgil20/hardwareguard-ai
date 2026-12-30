@@ -12,4 +12,6 @@ export async function api(path, body) {
   return data;
 }
 
+export const HELP = "Comprueba la instalación con «hardwareguard doctor».";
+
 export const frameUrl = (session, frame) => `/api/session/frame?s=${session}&n=${frame}`;
