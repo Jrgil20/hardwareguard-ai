@@ -311,6 +311,17 @@ Se descartó abrir la cámara desde el navegador: facilita los permisos, pero la
 
 Los umbrales siguen **[NO VERIFICADO]** hasta medir cámaras reales.
 
+### D30 — La web local se abre con un enlace secreto
+
+Pedida por el autor. Escuchar solo en `127.0.0.1` frena a otros equipos, pero no a otros usuarios del mismo: podían ver la cámara, gastar saldo o cambiar los ajustes.
+
+- Cada inicio crea códigos nuevos de 256 bits, que no se guardan en disco.
+- El enlace cambia el código por una cookie que las páginas no pueden leer. Sin ella solo se sirven los archivos públicos de la interfaz.
+- **El navegador se abre con otro código, de un solo uso**, porque el sistema puede mostrar a otros usuarios con qué dirección se abrió. Si se repite, se cierran las sesiones y la terminal muestra un enlace nuevo.
+- La alternativa era pedir una contraseña, que habría que elegir, recordar y guardar.
+
+**No protege** de un programa que corra con tu mismo usuario: puede leer tus archivos y tu navegador. Las cookies tampoco distinguen puertos, así que no abras otras páginas de `127.0.0.1` en las que no confíes mientras usas HardwareGuard.
+
 ## Pendiente de medir
 
 Queda aplazado hasta que se conecte una API o una cámara real:

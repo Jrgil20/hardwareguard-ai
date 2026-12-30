@@ -23,6 +23,7 @@ from hardwareguard.adapters.settings import KEY_VARIABLE, SettingsStore
 from hardwareguard.application.budget import Cost
 from hardwareguard.application.vision import VisionError, VisionResult
 from hardwareguard.contracts.vision import parse_proposal
+from hardwareguard.web.access import Access
 from hardwareguard.web.server import create_app
 from hardwareguard.web.session import SessionPanel
 from hardwareguard.web.settings import SettingsPanel
@@ -47,8 +48,10 @@ def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SettingsStore:
 @pytest.fixture
 def client(tmp_path: Path, store: SettingsStore) -> Iterator[TestClient]:
     panel = SessionPanel(tmp_path, store, NoText())
-    app = create_app(8765, panel, SettingsPanel(store))
+    access = Access(8765)
+    app = create_app(access, panel, SettingsPanel(store))
     with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        client.get(access.url)
         yield client
     panel.close()
 

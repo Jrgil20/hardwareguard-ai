@@ -22,7 +22,7 @@ Todas usan las mismas reglas y dan el mismo veredicto. Necesitas [uv](https://do
 uvx --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai" hardwareguard serve
 ```
 
-Se abre en tu navegador. Puedes editar un circuito y ver una simulación sin configurar nada. Para fotos o cámara, elige proveedor y pega tu clave en **Ajustes**: se guarda solo en tu equipo. Las imágenes necesitan además [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html), que tapa los textos antes de enviarlas.
+Se abre en tu navegador con un enlace secreto, que también aparece en la terminal. Cambia en cada inicio; no lo compartas. Puedes editar un circuito y ver una simulación sin configurar nada. Para fotos o cámara, elige proveedor y pega tu clave en **Ajustes**: se guarda solo en tu equipo. Las imágenes necesitan además [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html), que tapa los textos antes de enviarlas.
 
 ### Tu agente de código
 

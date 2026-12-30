@@ -11,12 +11,15 @@ pytest.importorskip("starlette")
 from starlette.testclient import TestClient
 
 from hardwareguard.contracts.circuit import MAX_INPUT_BYTES
+from hardwareguard.web.access import Access
 from hardwareguard.web.server import create_app
 
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    with TestClient(create_app(8765), base_url="http://127.0.0.1:8765") as client:
+    access = Access(8765)
+    with TestClient(create_app(access), base_url="http://127.0.0.1:8765") as client:
+        client.get(access.url)
         yield client
 
 
