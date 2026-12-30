@@ -9,6 +9,7 @@ license-files = ["LICENSE"]
 dependencies = ["pydantic>=2.11,<3"]
 
 [project.optional-dependencies]
+camera = ["numpy>=2", "opencv-python-headless>=4.11"]
 web = ["starlette>=0.46", "uvicorn>=0.34"]
 
 [project.scripts]
@@ -36,3 +37,7 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/unit/test_camera.py" = ["E402"]
+"tests/unit/test_web.py" = ["E402"]

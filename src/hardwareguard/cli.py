@@ -54,10 +54,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     serve = commands.add_parser("serve", help="abre la interfaz web en este equipo")
     serve.add_argument("--port", type=int, default=8765, help="puerto local (por defecto: 8765)")
+    watch = commands.add_parser(
+        "watch", help="detecta cambios con la cámara; no envía imágenes ni usa modelos"
+    )
+    source = watch.add_mutually_exclusive_group(required=True)
+    source.add_argument("--camera", type=int, help="número de cámara, normalmente 0")
+    source.add_argument("--video", type=Path, help="archivo de video")
+    source.add_argument("--images", type=Path, help="carpeta con imágenes PNG o JPEG")
     args = parser.parse_args(argv)
 
     if args.command == "serve":
         return _serve(args.port)
+    if args.command == "watch":
+        return _watch(args)
     return _check(args)
 
 
@@ -68,6 +77,43 @@ def _serve(port: int) -> int:
         print(f"Falta {error.name}. Instala la interfaz con: uv sync --extra web", file=sys.stderr)
         return EXIT_INVALID_INPUT
     serve(port)
+    return 0
+
+
+def _watch(args: argparse.Namespace) -> int:
+    try:
+        from hardwareguard.adapters.camera import CameraError, CameraSource, FolderSource
+        from hardwareguard.adapters.change_detection import OpenCvChangeDetector
+    except ModuleNotFoundError as error:
+        print(f"Falta {error.name}. Instala la cámara con: uv sync --extra camera", file=sys.stderr)
+        return EXIT_INVALID_INPUT
+
+    if args.images is not None:
+        source = FolderSource(args.images)
+    else:
+        source = CameraSource(args.camera if args.camera is not None else args.video)
+    detector = OpenCvChangeDetector()
+    previous = ""
+    try:
+        for frame in source.frames():
+            seen = detector.observe(frame)
+            if not seen.changed:
+                state = "sin cambios"
+            elif not seen.stable:
+                state = "hay movimiento"
+            elif not seen.sharp:
+                state = "imagen borrosa"
+            else:
+                state = "cambio listo para revisar"
+                detector.mark_reviewed(frame)
+            if state != previous:
+                print(f"Imagen {frame.index}: {state}", flush=True)
+            previous = state
+    except CameraError as error:
+        print(_printable(str(error)), file=sys.stderr)
+        return EXIT_INVALID_INPUT
+    except KeyboardInterrupt:
+        print("Detenido")
     return 0
 
 
