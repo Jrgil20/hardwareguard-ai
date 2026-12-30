@@ -48,7 +48,40 @@ Cada persona elige cuánta ayuda recibe y cuántos tokens está dispuesta a gast
 
 ### D8 — Proyecto open source
 
-El código será abierto. La licencia concreta está pendiente (P7).
+El código será abierto, con la licencia indicada en D9.
+
+### D9 — Licencia Apache-2.0
+
+El texto está en [`LICENSE`](LICENSE). Permite uso personal, educativo y comercial, e incluye una concesión expresa de patentes [11]. A cambio, una empresa puede crear una versión cerrada. Se descartó AGPL-3.0, que obliga a publicar las mejoras incluso en servicios en red [11].
+
+La elección afecta a las dependencias:
+
+- PyMuPDF, prevista en la especificación original, usa AGPL-3.0 o licencia comercial [12]. Conviene evitarla y usar pdfplumber, que es MIT [13].
+- LiteLLM es MIT salvo su carpeta `enterprise/` [14]; no se debe depender de esa carpeta.
+
+Además, cada persona usa su propia clave de API, y el repositorio no incluye claves, fotos privadas ni PDFs de fabricantes sin permiso de redistribución. Se publican enlaces a los datasheets y los límites extraídos con su cita.
+
+### D10 — Ayuda y consumo son ajustes separados
+
+Un experto puede querer mucha revisión en un montaje costoso, y un principiante puede tener poco presupuesto. Por eso no conviene unir ambos ajustes en un solo «nivel».
+
+**Ayuda: cuánto interviene y explica**
+
+| Perfil | Comportamiento |
+| --- | --- |
+| Principiante | Guía por pasos, explica cada hallazgo y pide confirmar las conexiones nuevas |
+| Intermedio | Avisa de fallas y dudas; explicación breve |
+| Experto | Solo fallas críticas y dudas que las afecten; sin explicaciones salvo que las pida |
+
+**Consumo: cuándo se llama a la API**
+
+| Modo | Cuándo revisa |
+| --- | --- |
+| Manual | Solo cuando la persona lo pide |
+| Por etapas | Al terminar un bloque y antes de energizar |
+| Continuo | Tras cada cambio relevante, cuando la imagen se estabiliza |
+
+El perfil propone un modo, pero la persona puede cambiarlo. Valores iniciales: principiante con «continuo», intermedio con «por etapas» y experto con «manual».
 
 ## Arquitectura resultante
 
@@ -148,29 +181,9 @@ Anotar un conjunto pequeño de fotos y comparar proveedores por conexiones corre
 
 La política de datos es criterio de descarte. Por ejemplo, Gemini API usa el contenido del nivel gratuito para mejorar sus productos, con posible revisión humana; en el nivel de pago no lo usa para ese fin [8]. El nivel gratuito serviría solo para fotos de prueba sin información privada. Venezuela figura entre sus países disponibles [9]; el medio de pago está [NO VERIFICADO].
 
-### P5 — Dos ajustes separados: ayuda y consumo
+### P5 — Reglas comunes de ayuda y consumo
 
-Un experto puede querer mucha revisión en un montaje costoso, y un principiante puede tener poco presupuesto. Por eso no conviene unir ambos ajustes en un solo «nivel».
-
-**Ayuda: cuánto interviene y explica**
-
-| Perfil | Comportamiento |
-| --- | --- |
-| Principiante | Guía por pasos, explica cada hallazgo y pide confirmar las conexiones nuevas |
-| Intermedio | Avisa de fallas y dudas; explicación breve |
-| Experto | Solo fallas críticas y dudas que las afecten; sin explicaciones salvo que las pida |
-
-**Consumo: cuándo se llama a la API**
-
-| Modo | Cuándo revisa |
-| --- | --- |
-| Manual | Solo cuando la persona lo pide |
-| Por etapas | Al terminar un bloque y antes de energizar |
-| Continuo | Tras cada cambio relevante, cuando la imagen se estabiliza |
-
-El perfil propone un modo, pero la persona puede cambiarlo. Valores iniciales: principiante con «continuo», intermedio con «por etapas» y experto con «manual».
-
-Reglas comunes:
+Detallan cómo aplicar D10:
 
 - El perfil cambia la frecuencia y el detalle, nunca las reglas eléctricas ni la gravedad de una falla.
 - Solo se confirman las conexiones nuevas o modificadas, no el circuito completo.
@@ -184,18 +197,7 @@ Enviar una imagen cada 5 segundos durante 2 horas supone 1.440 llamadas. Revisar
 
 La detección local compara la imagen con la última revisada, espera a que salgan las manos y descarta fotos borrosas. Un cambio de luz puede activarla por error y un cable pequeño puede pasar inadvertido; ambos casos deben medirse. Siempre habrá un botón para revisar.
 
-### P7 — Licencia Apache-2.0
-
-Permite uso personal, educativo y comercial, e incluye una concesión expresa de patentes [11]. A cambio, una empresa puede crear una versión cerrada. Si se quiere obligar a publicar las mejoras, incluso en servicios en red, la opción es AGPL-3.0 [11].
-
-La elección afecta a las dependencias:
-
-- PyMuPDF, prevista en la especificación original, usa AGPL-3.0 o licencia comercial [12]. Con Apache-2.0 conviene evitarla y usar pdfplumber, que es MIT [13].
-- LiteLLM es MIT salvo su carpeta `enterprise/` [14]; no se debe depender de esa carpeta.
-
-Además, cada persona usa su propia clave de API, y el repositorio no incluye claves, fotos privadas ni PDFs de fabricantes sin permiso de redistribución. Se publican enlaces a los datasheets y los límites extraídos con su cita.
-
-### P8 — Orden de trabajo
+### P7 — Orden de trabajo
 
 1. Formato JSON del circuito y tres reglas eléctricas, con pruebas.
 2. Tabla de límites de pocos componentes, con citas a sus datasheets.
@@ -208,7 +210,6 @@ Los pasos 1 a 4 no necesitan GPU, API ni gasto en modelos; el 4 requiere una cá
 
 ## Preguntas abiertas
 
-- ¿Apache-2.0 o AGPL-3.0?
 - ¿Qué cámara se usará primero: webcam fija o teléfono?
 - ¿Cuál es el tope de gasto predeterminado por sesión?
 

@@ -1,6 +1,6 @@
 # Status — independent project, redesign in progress (not implemented)
 
-**Updated 2026-12-30.** HardwareGuard AI is now independent of the Applied AI course and will not use the DGX Spark. The core will be deterministic, with external model APIs behind local sanitization and a proxy. A connected camera is the main input, and users choose their assistance level and token budget. The project will be open source (license pending). Rented GPUs are, at most, for training. See [`DECISIONES.md`](DECISIONES.md) for confirmed decisions, open proposals and consequences. There is still no code.
+**Updated 2026-12-30.** HardwareGuard AI is now independent of the Applied AI course and will not use the DGX Spark. The core will be deterministic, with external model APIs behind local sanitization and a proxy. A connected camera is the main input, and users choose their assistance level and token budget. The project will be open source under [Apache-2.0](LICENSE). Rented GPUs are, at most, for training. See [`DECISIONES.md`](DECISIONES.md) for confirmed decisions, open proposals and consequences. There is still no code.
 
 ## Previous status (2026-12-03, superseded where it conflicts)
 
