@@ -2,8 +2,7 @@
 
 Registro de decisiones del proyecto. Cómo se construye está en el [plan de implementación](docs/implementacion.md). La [especificación para la DGX Spark](docs/historico/especificacion-dgx-spark.md) es solo un antecedente.
 
-- **Confirmada:** la decidió el autor.
-- **Delegada:** el autor pidió tomarla para preparar la implementación (2026-12-30). Se aplica, y puede revisarla cuando quiera.
+- **Confirmada:** la decidió o aprobó el autor. D11–D22 las propuso el asistente y el autor las aprobó el 2026-12-30.
 - **[NO VERIFICADO]:** dato sin medición ni fuente primaria.
 
 ## Contexto del cambio (2026-12-30)
@@ -146,7 +145,7 @@ Entre una revisión y otra nadie analiza el circuito. La cámara tampoco ve tens
 
 Los modelos cambian, cuestan dinero y pueden no estar disponibles. Las respuestas pueden variar. Por eso el resultado del modelo se guarda y se confirma antes de aplicar las reglas: el mismo circuito confirmado debe dar siempre el mismo veredicto.
 
-## Decisiones delegadas
+## Decisiones técnicas confirmadas
 
 ### D11 — El modelo nunca da el veredicto
 
@@ -232,7 +231,19 @@ Un encuadre estable facilita detectar cambios. A cambio, exige un soporte. El te
 
 Quedan fuera los circuitos conectados a la red eléctrica, las PCB y las tierras aisladas.
 
+### D23 — Fase actual: diseño, código y guías
+
+El proyecto no se terminará ahora. En esta fase se avanza en diseño, código que funcione sin conexión y guías para que otra persona, o el propio autor más adelante, pueda continuar.
+
+- No se conecta ninguna API ni se crean cuentas o claves. El código que las necesite se prueba con una API simulada.
+- Lo que dependa de una API real se documenta como **no probado**. La simulación comprueba nuestro código, no la calidad de un modelo.
+- La elección del proveedor de visión (D14) queda aplazada.
+- No se exige revisión por otra familia de modelos. La comprobación son las pruebas, la integración continua y la revisión del autor.
+
 ## Pendiente de medir
+
+Queda aplazado hasta que se conecte una API o una cámara real:
+
 
 - Proveedor de visión: se elige con la prueba de D14.
 - Umbrales para detectar cambios en la imagen.
