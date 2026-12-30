@@ -1,8 +1,10 @@
 # **README.md / AGENTS.md — HardwareGuard AI: Auditor Multimodal de Circuitos y Asistente Local de Datasheets**
 
+> **Aviso (2026-12-30): especificación original, en revisión.** HardwareGuard AI ya no es un proyecto de la materia ni usará la DGX Spark. Las secciones sobre hardware, modelos, memoria, latencias, entrenamiento, cronograma y demo se conservan como antecedente y no deben implementarse tal cual. Las decisiones vigentes están en [`DECISIONES.md`](DECISIONES.md).
+
 Sistema autónomo multimodal de verificación física de circuitos electrónicos y consulta estricta de hojas técnicas (datasheets) de grado industrial, desplegado 100% offline sobre arquitectura NVIDIA DGX Spark. Documento maestro y especificación ejecutable (Spec-Driven Development) para agentes de automatización de código (OpenCode / Antigravity CLI).
 
-> **Requisitos del curso:** [`docs/requirements.md`](docs/requirements.md) — los seis pilares obligatorios y el criterio de evaluación.
+> **Antecedente académico:** [`docs/requirements.md`](docs/requirements.md) — requisitos del curso que originaron la idea; ya no son obligatorios.
 
 # **1\. Visión General y Objetivo del Proyecto**
 

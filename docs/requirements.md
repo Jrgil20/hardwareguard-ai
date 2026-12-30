@@ -1,5 +1,7 @@
 # Requisitos del Proyecto Final — Integrador
 
+> **Documento histórico.** Desde el 2026-12-30 estos requisitos no rigen el proyecto. Ver [`DECISIONES.md`](../DECISIONES.md), D1.
+
 > Transcripción de los requisitos entregados en clase (2026-12-03).
 
 ## Objetivo y criterio clave
