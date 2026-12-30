@@ -114,12 +114,13 @@ class SimulatedBench:
 
 class SimulatedVisionProvider:
     name = "simulado"
+    MAX_COST = Cost(tokens=1500, micro_usd=3000)
 
     def __init__(self, bench: SimulatedBench) -> None:
         self._bench = bench
 
     def max_cost(self, image: SanitizedImage) -> Cost:
-        return Cost(tokens=1500, micro_usd=3000)
+        return self.MAX_COST
 
     def propose(self, image: SanitizedImage, known: Circuit) -> VisionResult:
         raw = json.dumps(_RESPONSES[self._bench.response]).encode()

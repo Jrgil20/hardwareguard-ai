@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from hardwareguard.adapters.demo import simulated_session
 from hardwareguard.adapters.sanitizer import TextReader
-from hardwareguard.adapters.simulation import SimulatedBench
+from hardwareguard.adapters.simulation import SimulatedBench, SimulatedVisionProvider
 from hardwareguard.application.budget import BudgetLimits, BudgetUnit, Cost
 from hardwareguard.application.proposal import compare, confirm
 from hardwareguard.application.session import ConsumptionMode, ReviewSession, SessionStatus
@@ -112,6 +112,9 @@ class SessionPanel:
             bench, _ = self._current()
             _, data = cv2.imencode(".jpg", bench.current.pixels)
             return data.tobytes()
+
+    def estimate(self) -> dict[str, int]:
+        return _cost(SimulatedVisionProvider.MAX_COST)
 
     def _current(self) -> tuple[SimulatedBench, ReviewSession]:
         if self._bench is None or self._session is None:
