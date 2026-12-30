@@ -1,0 +1,180 @@
+# Plan de implementación
+
+Define cómo construir las primeras etapas. Las razones están en [`DECISIONES.md`](../DECISIONES.md).
+
+## Tecnología
+
+| Pieza | Elección | Desde la etapa |
+| --- | --- | --- |
+| Lenguaje | Python 3.12 | 1 |
+| Entorno y dependencias | uv, con archivo de bloqueo | 1 |
+| Validación de entradas | Pydantic v2, campos desconocidos prohibidos | 1 |
+| Pruebas y estilo | pytest y Ruff | 1 |
+| Interfaz inicial | Línea de comandos | 1 |
+| Datos de componentes | JSON versionado en el repositorio | 2 |
+| Lectura de datasheets | pdfplumber | 2 |
+| Interfaz gráfica | Web local, solo en `127.0.0.1` | 3 |
+| Historial y presupuesto | SQLite | 4 |
+| Cámara y detección de cambios | OpenCV con una webcam USB fija | 4 |
+| Proxy de modelos | LiteLLM, fijado por hash | 5 |
+
+Cada dependencia se añade en su etapa, no antes.
+
+## Estructura
+
+Un solo paquete. No hay microservicios ni servidor MCP en la primera versión.
+
+```text
+src/hardwareguard/
+├── domain/       # circuito, reglas y veredicto; solo biblioteca estándar
+├── contracts/    # modelos Pydantic de entrada y salida
+├── catalog/      # límites de componentes y sus citas
+├── application/  # casos de uso, perfiles y presupuesto
+├── adapters/     # cámara, visión, almacenamiento
+└── cli.py
+tests/
+├── unit/
+├── fixtures/     # circuitos en JSON
+└── security/
+```
+
+`domain` no importa ninguna otra carpeta. `adapters` implementa interfaces definidas en `application`.
+
+## Formato del circuito, versión 1
+
+Una **red** (`net`) agrupa todos los pines unidos eléctricamente. Los cables no son componentes: si un cable une dos pines, ambos están en la misma red.
+
+```json
+{
+  "schema_version": 1,
+  "components": [
+    {
+      "id": "PS1",
+      "kind": "supply",
+      "pins": [
+        {"id": "POS", "role": "source", "voltage_v": 5.0},
+        {"id": "GND", "role": "ground"}
+      ]
+    },
+    {
+      "id": "R1",
+      "kind": "resistor",
+      "resistance_ohm": 330,
+      "pins": [
+        {"id": "1", "role": "passive"},
+        {"id": "2", "role": "passive"}
+      ]
+    },
+    {
+      "id": "D1",
+      "kind": "led",
+      "pins": [
+        {"id": "A", "role": "anode"},
+        {"id": "K", "role": "cathode"}
+      ]
+    }
+  ],
+  "nets": [
+    {"id": "N1", "pins": ["PS1.POS", "R1.1"]},
+    {"id": "N2", "pins": ["R1.2", "D1.A"]},
+    {"id": "N3", "pins": ["D1.K", "PS1.GND"]}
+  ]
+}
+```
+
+Campos de un pin:
+
+- `role`: `source`, `ground`, `gpio`, `input`, `passive`, `anode`, `cathode` o `unknown`.
+- `voltage_v`: tensión que entrega. Obligatoria en `source`; en `gpio`, la tensión de su nivel alto si se conoce.
+- `max_voltage_v`: máximo absoluto que admite, si se conoce.
+- `mode`: solo en `gpio`; `input`, `output` o `unknown`. Por defecto, `unknown`.
+
+Los identificadores son únicos. Cada pin aparece, como máximo, en una red, y toda referencia debe existir. Un circuito que no lo cumple se rechaza antes de aplicar reglas.
+
+`mode` importa porque una foto no muestra si el programa configuró un pin como entrada o salida. Si el dato puede cambiar el resultado, se pregunta.
+
+La propuesta de la API de visión usa **otro formato**, con confianza por elemento. Nunca entra directamente en las reglas: solo pasa a este formato tras la confirmación de la persona.
+
+## Reglas iniciales
+
+Todas las tensiones usan la misma tierra. Las tierras aisladas no se admiten en esta versión.
+
+**Fuente activa** significa un pin `source`, un `ground` (0 V) o un `gpio` en modo `output` (se considera su nivel alto).
+
+### HG001 — Cortocircuito de alimentación
+
+- **Falla:** una red une un `source` con un `ground`, o dos `source` de tensión distinta.
+- **No concluyente:** la red une un `source` o `ground` con un pin `unknown`.
+- **Gravedad:** crítica.
+
+Dos fuentes de igual tensión en paralelo no se marcan como cortocircuito, pero quedan fuera de lo que esta regla garantiza.
+
+### HG002 — Tensión excesiva en un pin
+
+- **Falla:** en una red, una fuente activa supera el `max_voltage_v` de otro pin.
+- **No concluyente**, si puede haber exceso y falta un dato:
+  - no se conoce el máximo de un `input` o `gpio` conectado a una fuente activa positiva;
+  - un `gpio` en modo `unknown` podría entregar una tensión superior al máximo de otro pin, o no se conoce su tensión;
+  - el pin llega a una fuente de tensión mayor a través de un componente, como una resistencia de *pull-up*. Esta versión no calcula ese caso.
+- **Gravedad:** crítica.
+
+### HG003 — LED sin limitación de corriente
+
+- **Falla:** el ánodo está directamente en la red de una fuente activa positiva y el cátodo directamente en la de otra de menor tensión, incluida la tierra.
+- **No concluyente:** esa conexión directa depende de un `gpio` en modo `unknown`, o el camino pasa por un componente cuya limitación de corriente se desconoce.
+- **Gravedad:** alta.
+
+Una resistencia en serie evita esta falla, pero la regla no comprueba todavía si su valor es adecuado. El informe debe decirlo.
+
+### Veredicto
+
+1. Si una regla encuentra una falla: **falla**.
+2. Si no, y alguna queda no concluyente: **no concluyente**.
+3. Si no: **sin fallas detectadas**, con la lista de reglas aplicadas.
+
+Un circuito sin componentes o sin redes es no concluyente. Un pin sin conectar se informa como aviso y no cambia el veredicto.
+
+Cada hallazgo incluye el código de la regla, los pines y redes implicados, los valores usados y qué dato falta, si falta alguno.
+
+## Catálogo de componentes
+
+Cada límite guarda el valor, la unidad, la condición, el enlace oficial, la revisión del documento y la página. Sin cita completa, el valor no se acepta y la regla responde «no concluyente».
+
+Primer lote: ESP32-WROOM-32 y ATmega2560. Los valores se tomarán del datasheet oficial. Los que aparecen en la especificación histórica no se reutilizan, porque no están verificados.
+
+## Etapa 1: lista de trabajo
+
+- [ ] Paquete, archivo de bloqueo, pytest, Ruff e integración continua.
+- [ ] Contrato del circuito y conversión al dominio.
+- [ ] HG001, HG002 y HG003.
+- [ ] Comando `hardwareguard check circuito.json`, con salida legible y JSON.
+- [ ] Circuitos de prueba.
+
+### Criterios de aceptación
+
+| Caso | Resultado esperado |
+| --- | --- |
+| Ejemplo de este documento | Sin fallas detectadas |
+| 5 V y tierra en la misma red | Falla HG001 |
+| 5 V y 3,3 V en la misma red | Falla HG001 |
+| GPIO de 5 V en modo salida hacia un pin con máximo de 3,6 V | Falla HG002 |
+| El mismo GPIO en modo desconocido | No concluyente HG002 |
+| 5 V hacia una entrada sin máximo conocido | No concluyente HG002 |
+| LED directo entre 5 V y tierra | Falla HG003 |
+| LED directo entre GPIO desconocido y tierra | No concluyente HG003 |
+| Pin repetido en dos redes | Entrada rechazada |
+| Campo desconocido en el JSON | Entrada rechazada |
+
+El valor de 3,6 V es un dato de prueba, no el límite citado de un componente.
+
+Además:
+
+- cambiar el orden de componentes, pines o redes no cambia el resultado;
+- las pruebas funcionan sin red ni claves;
+- la integración continua pasa.
+
+## Etapas siguientes
+
+La **etapa 4** debe probar, con una API simulada, que nunca se hace una llamada sin presupuesto. El tope inicial es cero.
+
+La **etapa 5** empieza con fotos anotadas. El proveedor de visión se elige por conexiones correctas, conexiones inventadas, costo, tiempo y política de datos.

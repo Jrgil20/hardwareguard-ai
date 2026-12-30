@@ -1,9 +1,9 @@
 # Decisiones — HardwareGuard AI
 
-Registro de decisiones del proyecto. Si contradice a [`README.md`](README.md), prevalece este documento.
+Registro de decisiones del proyecto. Cómo se construye está en el [plan de implementación](docs/implementacion.md). La [especificación para la DGX Spark](docs/historico/especificacion-dgx-spark.md) es solo un antecedente.
 
 - **Confirmada:** la decidió el autor.
-- **Propuesta:** recomendación pendiente de confirmar; no se aplica todavía.
+- **Delegada:** el autor pidió tomarla para preparar la implementación (2026-12-30). Se aplica, y puede revisarla cuando quiera.
 - **[NO VERIFICADO]:** dato sin medición ni fuente primaria.
 
 ## Contexto del cambio (2026-12-30)
@@ -18,7 +18,7 @@ Al perder ese cómputo se replanteó la implementación: menos modelos locales, 
 
 ### D1 — Proyecto independiente
 
-Los requisitos del curso ya no obligan. [`docs/requirements.md`](docs/requirements.md) se conserva como antecedente. Cada componente debe justificarse por su utilidad.
+Los requisitos del curso ya no obligan. Los [requisitos originales](docs/historico/requisitos-curso.md) se conservan como antecedente. Cada componente debe justificarse por su utilidad.
 
 ### D2 — Sin DGX Spark
 
@@ -144,13 +144,13 @@ Entre una revisión y otra nadie analiza el circuito. La cámara tampoco ve tens
 
 Los modelos cambian, cuestan dinero y pueden no estar disponibles. Las respuestas pueden variar. Por eso el resultado del modelo se guarda y se confirma antes de aplicar las reglas: el mismo circuito confirmado debe dar siempre el mismo veredicto.
 
-## Propuestas pendientes de confirmar
+## Decisiones delegadas
 
-### P1 — El modelo nunca da el veredicto
+### D11 — El modelo nunca da el veredicto
 
-Un modelo de decisión podría pedir otra foto, señalar una conexión dudosa o elegir qué proveedor usar. No podría aprobar un circuito, anular una regla ni inventar un límite eléctrico. Si falta un dato, el resultado es «no concluyente».
+Un modelo de decisión puede pedir otra foto, señalar una conexión dudosa o elegir qué proveedor usar. No puede aprobar un circuito, anular una regla ni inventar un límite eléctrico. Si falta un dato, el resultado es «no concluyente».
 
-### P2 — Sanitización local y determinista, no un modelo
+### D12 — Sanitización local y determinista, no un modelo
 
 Antes de enviar una foto:
 
@@ -162,7 +162,7 @@ Antes de enviar una foto:
 
 El texto leído en la foto se trata como dato, nunca como instrucción.
 
-### P3 — LiteLLM como proxy reemplazable
+### D13 — LiteLLM como proxy reemplazable
 
 LiteLLM ofrece un punto de acceso único a varios proveedores, claves con presupuesto, registro de gasto y filtros [7]. A cambio, añade un servicio que mantener y asegurar.
 
@@ -175,29 +175,29 @@ LiteLLM ofrece un punto de acceso único a varios proveedores, claves con presup
 
 No hace falta hasta conectar la primera API de visión.
 
-### P4 — Elegir la API de visión con una prueba propia
+### D14 — Elegir la API de visión con una prueba propia
 
 Anotar un conjunto pequeño de fotos y comparar proveedores por conexiones correctas, conexiones inventadas, costo y tiempo. No se elige modelo todavía.
 
 La política de datos es criterio de descarte. Por ejemplo, Gemini API usa el contenido del nivel gratuito para mejorar sus productos, con posible revisión humana; en el nivel de pago no lo usa para ese fin [8]. El nivel gratuito serviría solo para fotos de prueba sin información privada. Venezuela figura entre sus países disponibles [9]; el medio de pago está [NO VERIFICADO].
 
-### P5 — Reglas comunes de ayuda y consumo
+### D15 — Reglas comunes de ayuda y consumo
 
 Detallan cómo aplicar D10:
 
 - El perfil cambia la frecuencia y el detalle, nunca las reglas eléctricas ni la gravedad de una falla.
 - Solo se confirman las conexiones nuevas o modificadas, no el circuito completo.
-- La persona fija un tope por sesión y otro por mes, en tokens o dinero.
+- La persona fija un tope por sesión y otro por mes, en tokens o dinero. Ambos empiezan en cero: sin tope definido no hay llamadas de pago.
 - Antes de cada llamada se reserva su costo máximo estimado. Si no cabe en el tope, no se hace.
 - Al agotarse el presupuesto, la revisión por API se detiene y se avisa. Las reglas locales siguen funcionando sobre el último circuito confirmado.
 
-### P6 — Revisar por cambios, no por tiempo
+### D16 — Revisar por cambios, no por tiempo
 
 Enviar una imagen cada 5 segundos durante 2 horas supone 1.440 llamadas. Revisar 20 cambios en la misma sesión supone 20: 72 veces menos. Los 20 cambios son un ejemplo, no una medición.
 
 La detección local compara la imagen con la última revisada, espera a que salgan las manos y descarta fotos borrosas. Un cambio de luz puede activarla por error y un cable pequeño puede pasar inadvertido; ambos casos deben medirse. Siempre habrá un botón para revisar.
 
-### P7 — Orden de trabajo
+### D17 — Orden de trabajo
 
 1. Formato JSON del circuito y tres reglas eléctricas, con pruebas.
 2. Tabla de límites de pocos componentes, con citas a sus datasheets.
@@ -206,12 +206,35 @@ La detección local compara la imagen con la última revisada, espera a que salg
 5. Fotos anotadas, sanitización, proxy y comparación de APIs de visión.
 6. ngspice, KiCad o LoRA, solo si resuelven un fallo medido.
 
-Los pasos 1 a 4 no necesitan GPU, API ni gasto en modelos; el 4 requiere una cámara. El plan del [PR #1](https://github.com/Jrgil20/hardwareguard-ai/pull/1) coincide en empezar por las reglas, pero su fase 3 supone un modelo local en la Spark y debe ajustarse.
+Los pasos 1 a 4 no necesitan GPU, API ni gasto en modelos; el 4 requiere una cámara. Este orden sustituye al plan del [PR #1](https://github.com/Jrgil20/hardwareguard-ai/pull/1), que suponía un modelo local en la Spark.
 
-## Preguntas abiertas
+### D18 — Un solo paquete de Python, sin MCP al inicio
 
-- ¿Qué cámara se usará primero: webcam fija o teléfono?
-- ¿Cuál es el tope de gasto predeterminado por sesión?
+Python 3.12, dominio sin dependencias externas y validación con Pydantic en los bordes. Los servicios separados y el servidor MCP de la especificación original respondían a los requisitos del curso; aquí añadirían trabajo sin mejorar el primer resultado. Si más adelante hace falta MCP, se añade como otro adaptador.
+
+### D19 — El circuito se representa por redes de pines
+
+Las reglas eléctricas trabajan sobre pines unidos, no sobre cables ni agujeros de protoboard. La propuesta de la visión usa un formato distinto y solo se convierte en circuito tras la confirmación.
+
+Una foto no muestra si un GPIO es entrada o salida. Ese dato queda como desconocido hasta que la persona lo indique, y puede producir un resultado no concluyente.
+
+### D20 — Línea de comandos primero, web local después
+
+La primera etapa se usa desde la terminal. La interfaz gráfica será una web servida solo en el propio equipo.
+
+### D21 — Webcam USB fija como primera cámara
+
+Un encuadre estable facilita detectar cambios. A cambio, exige un soporte. El teléfono puede añadirse después con la misma interfaz.
+
+### D22 — Alcance inicial: baja tensión en protoboard
+
+Quedan fuera los circuitos conectados a la red eléctrica, las PCB y las tierras aisladas.
+
+## Pendiente de medir
+
+- Proveedor de visión: se elige con la prueba de D14.
+- Umbrales para detectar cambios en la imagen.
+- Costo real por revisión.
 
 ## Fuentes
 

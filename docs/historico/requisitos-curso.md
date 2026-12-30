@@ -1,6 +1,6 @@
 # Requisitos del Proyecto Final — Integrador
 
-> **Documento histórico.** Desde el 2026-12-30 estos requisitos no rigen el proyecto. Ver [`DECISIONES.md`](../DECISIONES.md), D1.
+> **Documento histórico.** Desde el 2026-12-30 estos requisitos no rigen el proyecto. Ver [`DECISIONES.md`](../../DECISIONES.md), D1.
 
 > Transcripción de los requisitos entregados en clase (2026-12-03).
 
@@ -20,4 +20,4 @@
 
 ## Preguntas de definición
 
-Las preguntas de definición se resolverán al elegir la idea del proyecto; ver [README.md](../README.md).
+Las preguntas de definición se resolverán al elegir la idea del proyecto; ver la [especificación original](especificacion-dgx-spark.md).
