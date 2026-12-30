@@ -19,7 +19,7 @@ from hardwareguard.adapters.camera import CameraError
 from hardwareguard.adapters.feeds import PhotoFeed
 from hardwareguard.adapters.openai_vision import OpenAiVisionProvider
 from hardwareguard.adapters.sanitizer import Word
-from hardwareguard.adapters.settings import KEY_VARIABLE, SettingsStore
+from hardwareguard.adapters.settings import KEY_VARIABLE, URL_VARIABLE, SettingsStore
 from hardwareguard.application.budget import Cost
 from hardwareguard.application.vision import VisionError, VisionResult
 from hardwareguard.contracts.vision import parse_proposal
@@ -42,6 +42,7 @@ class NoText:
 @pytest.fixture
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SettingsStore:
     monkeypatch.delenv(KEY_VARIABLE, raising=False)
+    monkeypatch.delenv(URL_VARIABLE, raising=False)
     return SettingsStore(tmp_path / "home")
 
 
@@ -88,6 +89,31 @@ def test_key_can_be_written_and_deleted_but_not_read(client: TestClient) -> None
     assert response.json()["key"] == "file"
     assert KEY not in response.text
     assert client.post("/api/settings/forget-key", json={}).json()["key"] is None
+
+
+def test_changing_the_provider_never_sends_it_the_environment_key(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent = []
+
+    def models(self: OpenAiVisionProvider) -> list[str]:
+        sent.append(self._key)
+        return []
+
+    monkeypatch.setattr(OpenAiVisionProvider, "models", models)
+    monkeypatch.setenv(KEY_VARIABLE, KEY)
+    monkeypatch.setenv(URL_VARIABLE, VISION["base_url"])
+
+    def check(url: str) -> int:
+        body = {"version": 1, "vision": {**VISION, "base_url": url}}
+        client.post("/api/settings/save", json=body)
+        return client.post("/api/settings/models", json={}).status_code
+
+    assert check(VISION["base_url"]) == 200
+    assert check("https://evil.example/v1") == 422
+    assert check("http://127.0.0.1:9/v1") == 200
+    assert sent == [KEY, None]
+    assert KEY not in client.get("/api/settings").text
 
 
 def test_errors_do_not_repeat_the_key(client: TestClient) -> None:

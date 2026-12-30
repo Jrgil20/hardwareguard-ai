@@ -46,6 +46,7 @@ class SettingsPanel:
         return {
             "settings": settings.model_dump(mode="json"),
             "key": self._store.key_source(),
+            "key_problem": self._store.environment_problem(),
             "ready": self._store.vision_problem() is None,
             "home": str(self._store.home),
         }
@@ -66,7 +67,7 @@ class SettingsPanel:
         vision = self._store.load().vision
         if vision is None:
             raise SettingsError("elige primero un proveedor")
-        key = self._store.key()
+        key = self._store.key_for(vision)
         if key is None and not is_local(vision.base_url):
             raise SettingsError("falta la clave de API")
         return {"models": OpenAiVisionProvider(vision, key).models()}

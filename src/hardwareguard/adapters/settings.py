@@ -17,6 +17,7 @@ from hardwareguard.application.session import ConsumptionMode
 
 HOME_VARIABLE = "HARDWAREGUARD_HOME"
 KEY_VARIABLE = "HARDWAREGUARD_API_KEY"
+URL_VARIABLE = "HARDWAREGUARD_API_URL"
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 
@@ -112,17 +113,35 @@ class SettingsStore:
         vision = self.load().vision
         if vision is None:
             return "elige un proveedor en Ajustes"
-        if self.key() is None and not is_local(vision.base_url):
-            return "falta la clave de API en Ajustes"
+        if self.key_for(vision) is None and not is_local(vision.base_url):
+            return self.environment_problem() or "falta la clave de API en Ajustes"
         return None if vision.model else "falta elegir el modelo en Ajustes"
 
     def key_source(self) -> Literal["environment", "file"] | None:
-        if os.environ.get(KEY_VARIABLE):
+        vision = self.load().vision
+        if vision is None:
+            return None
+        if self._environment_key(vision):
             return "environment"
-        return "file" if self._stored_key() else None
+        return "file" if self._stored_key(vision) else None
 
-    def key(self) -> str | None:
-        return os.environ.get(KEY_VARIABLE) or self._stored_key()
+    def key_for(self, vision: VisionSettings) -> str | None:
+        """Clave escrita para esa dirección exacta. Nunca se entrega la de otra."""
+        return self._environment_key(vision) or self._stored_key(vision)
+
+    def environment_problem(self) -> str | None:
+        """Por qué no se usa la clave del entorno, si hay una."""
+        vision = self.load().vision
+        if not os.environ.get(KEY_VARIABLE) or vision is None or self._environment_key(vision):
+            return None
+        if not os.environ.get(URL_VARIABLE):
+            return f"falta indicar en {URL_VARIABLE} la dirección a la que pertenece {KEY_VARIABLE}"
+        return f"{KEY_VARIABLE} no se usa: {URL_VARIABLE} no coincide con la dirección elegida"
+
+    def _environment_key(self, vision: VisionSettings) -> str | None:
+        key = os.environ.get(KEY_VARIABLE)
+        address = os.environ.get(URL_VARIABLE, "").strip().rstrip("/")
+        return key if key and address == vision.base_url else None
 
     def set_key(self, key: str) -> None:
         """La clave queda ligada a la dirección actual y no se envía a otra."""
@@ -136,12 +155,10 @@ class SettingsStore:
     def delete_key(self) -> None:
         self._credentials.unlink(missing_ok=True)
 
-    def _stored_key(self) -> str | None:
-        vision = self.load().vision
+    def _stored_key(self, vision: VisionSettings) -> str | None:
         try:
             data = json.loads(self._credentials.read_text("utf-8"))
-            same = vision is not None and data["base_url"] == vision.base_url
-            return str(data["api_key"]) if same else None
+            return str(data["api_key"]) if data["base_url"] == vision.base_url else None
         except FileNotFoundError:
             return None
         except (OSError, ValueError, KeyError, TypeError) as error:

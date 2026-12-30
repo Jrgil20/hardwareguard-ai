@@ -276,11 +276,11 @@ El tope puede superarse, como mucho, por una revisión: el proveedor puede conta
 
 ### D26 — La clave se guarda en un archivo privado
 
-Va en `~/.hardwareguard/credentials.json`, legible solo por el usuario en Linux y macOS, o en la variable `HARDWAREGUARD_API_KEY`. En Windows depende de los permisos de la carpeta personal.
+Va en `~/.hardwareguard/credentials.json`, legible solo por el usuario en Linux y macOS, o en la variable `HARDWAREGUARD_API_KEY`, junto con su dirección en `HARDWAREGUARD_API_URL`. En Windows depende de los permisos de la carpeta personal.
 
 - **En contra:** no está cifrada; un programa que corra con el mismo usuario puede leerla.
 - **Alternativa descartada por ahora:** el llavero del sistema, que añade una dependencia y falla en equipos sin escritorio.
-- La clave guardada queda ligada a la dirección para la que se escribió. La interfaz nunca la devuelve.
+- Toda clave queda ligada a la dirección para la que se dio, también la del entorno. Sin una dirección que coincida, no se usa. La interfaz nunca la devuelve.
 
 ### D27 — El agente mira la foto con su modelo
 

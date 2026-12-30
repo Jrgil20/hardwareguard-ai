@@ -9,6 +9,7 @@
 
 ## Historial
 
+- **2026-12-30:** la clave del entorno exige indicar su dirección en `HARDWAREGUARD_API_URL`.
 - **2026-12-30:** la web local exige un enlace secreto en cada inicio.
 - **2026-12-30:** cámaras USB, integradas y de red, con reconexión, avisos de calidad y medición.
 - **2026-12-30:** formas de uso: ajustes en la web, fotos y cámara por API, MCP y plugin.

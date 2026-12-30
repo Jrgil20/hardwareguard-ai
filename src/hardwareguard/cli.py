@@ -133,7 +133,11 @@ def _doctor() -> int:
         f"Tesseract: {'listo' if shutil.which('tesseract') else 'falta; sin él no se envía nada'}"
     )
     try:
-        print(f"Reconocer fotos: {store.vision_problem() or 'configurado, sin comprobar'}")
+        problem = store.vision_problem()
+        print(f"Reconocer fotos: {problem or 'configurado, sin comprobar'}")
+        ignored = store.environment_problem()
+        if ignored and ignored != problem:
+            print(f"Aviso: {ignored}")
     except SettingsError as error:
         print(_printable(str(error)), file=sys.stderr)
         return EXIT_INVALID_INPUT

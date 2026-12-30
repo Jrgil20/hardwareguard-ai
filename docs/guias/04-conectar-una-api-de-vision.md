@@ -29,7 +29,7 @@ En la web, abre **Ajustes**, elige el proveedor, pega la clave y pulsa «Guardar
 - **Precios:** son opcionales. Sin ellos, solo se puede limitar en tokens.
 - **Reserva:** el gasto máximo que se aparta antes de cada envío. Los valores iniciales, 6000 de entrada y 4000 de salida, son una estimación **[NO VERIFICADO]**. Los modelos que razonan pueden necesitar más salida.
 
-Desde la terminal, elige el proveedor en `~/.hardwareguard/config.json` y guarda la clave con `hardwareguard key set`, o usa la variable `HARDWAREGUARD_API_KEY`:
+Desde la terminal, elige el proveedor en `~/.hardwareguard/config.json` y guarda la clave con `hardwareguard key set`:
 
 ```json
 {
@@ -37,6 +37,13 @@ Desde la terminal, elige el proveedor en `~/.hardwareguard/config.json` y guarda
   "vision": {"base_url": "https://openrouter.ai/api/v1", "model": "proveedor/modelo"}
 }
 ```
+
+También puedes dar la clave por variables de entorno. Hacen falta las dos, para que la clave no se envíe nunca a otra dirección:
+
+- `HARDWAREGUARD_API_KEY`: la clave.
+- `HARDWAREGUARD_API_URL`: la dirección a la que pertenece, igual que `base_url`.
+
+Si no coinciden, la clave del entorno se ignora y se usa la guardada para esa dirección, si existe. `hardwareguard doctor` lo avisa.
 
 `HARDWAREGUARD_HOME` cambia la carpeta. Ahí se guardan también el gasto (`gasto.sqlite3`) y el registro de envíos (`envios.jsonl`), que contiene huellas y no imágenes.
 
