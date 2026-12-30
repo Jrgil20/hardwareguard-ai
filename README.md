@@ -3,6 +3,8 @@
 Asistente open source que revisa circuitos con una cámara mientras los armas. Señala errores eléctricos y justifica cada hallazgo con una regla y, cuando corresponde, con el datasheet del componente.
 
 > **Estado: etapa 1.** Ya se puede revisar un circuito descrito en JSON desde la terminal. La cámara, la visión, el informe gráfico y el catálogo de componentes todavía no existen.
+>
+> **Fase actual:** diseño, código sin conexión y guías. Por ahora no se conecta a ninguna API.
 
 ## Probarlo
 

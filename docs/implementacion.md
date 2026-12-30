@@ -188,8 +188,29 @@ Los seis pilares del curso se usan como preguntas al planificar y cerrar cada et
 
 La seguridad se revisa en todas las etapas. Las demás áreas solo se aplican cuando aportan algo.
 
+## Alcance de la fase actual
+
+Diseño, código sin conexión y guías, según D23.
+
+| Etapa | En esta fase | Aplazado |
+| --- | --- | --- |
+| 2 | Catálogo con citas | — |
+| 3 | Informe, corrección manual y perfiles | — |
+| 4 | Detección de cambios con imágenes de prueba y presupuesto con API simulada | Ajuste con una cámara real |
+| 5 | Interfaz de visión, sanitización y proveedor simulado | LiteLLM en marcha, proveedor real y comparación con fotos |
+| 6 | — | Todo |
+
+### Guías previstas
+
+Cada guía se escribe junto con el código que explica:
+
+- [ ] Describir un circuito en JSON e interpretar el informe.
+- [ ] Añadir una regla eléctrica con sus pruebas.
+- [ ] Añadir un componente al catálogo con su cita (etapa 2).
+- [ ] Conectar una API de visión de forma segura (etapa 5), marcada como no probada.
+
 ## Etapas siguientes
 
 La **etapa 4** debe probar, con una API simulada, que nunca se hace una llamada sin presupuesto. El tope inicial es cero.
 
-La **etapa 5** empieza con fotos anotadas. El proveedor de visión se elige por conexiones correctas, conexiones inventadas, costo, tiempo y política de datos.
+Cuando se retome la conexión real, la **etapa 5** empieza con fotos anotadas. El proveedor de visión se elige por conexiones correctas, conexiones inventadas, costo, tiempo y política de datos.

@@ -231,7 +231,19 @@ Un encuadre estable facilita detectar cambios. A cambio, exige un soporte. El te
 
 Quedan fuera los circuitos conectados a la red eléctrica, las PCB y las tierras aisladas.
 
+### D23 — Fase actual: diseño, código y guías
+
+El proyecto no se terminará ahora. En esta fase se avanza en diseño, código que funcione sin conexión y guías para que otra persona, o el propio autor más adelante, pueda continuar.
+
+- No se conecta ninguna API ni se crean cuentas o claves. El código que las necesite se prueba con una API simulada.
+- Lo que dependa de una API real se documenta como **no probado**. La simulación comprueba nuestro código, no la calidad de un modelo.
+- La elección del proveedor de visión (D14) queda aplazada.
+- No se exige revisión por otra familia de modelos. La comprobación son las pruebas, la integración continua y la revisión del autor.
+
 ## Pendiente de medir
+
+Queda aplazado hasta que se conecte una API o una cámara real:
+
 
 - Proveedor de visión: se elige con la prueba de D14.
 - Umbrales para detectar cambios en la imagen.
