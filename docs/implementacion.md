@@ -218,6 +218,8 @@ Cada guía se escribe junto con el código que explica:
 - [x] [Formas de uso](guias/05-formas-de-uso.md).
 - [x] [Elegir y medir una cámara](guias/06-camaras.md), sin probar con una física.
 - [x] [Empezar en Wokwi y revisar aquí](guias/07-wokwi.md).
+- [x] [Instalar](instalar.md), sin probar en Windows ni macOS.
+- [x] [Sitio de documentación](../sitio/README.md), sin publicar.
 
 ## Sesión de cámara
 

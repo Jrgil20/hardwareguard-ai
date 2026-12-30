@@ -346,6 +346,16 @@ Pedida por el autor: suele empezar en un simulador ligero. HardwareGuard no simu
 
 Detalles en la [guía 7](docs/guias/07-wokwi.md). Fuentes consultadas el 2026-12-30.
 
+### D33 — GitHub Pages es para la documentación
+
+Pedida por el autor. Pages solo sirve archivos estáticos: se queda corto para usar la app con clave y cámara, pero sirve para explicar qué es y cómo se instala.
+
+- **La portada y la instalación van primero.** La demo de D31 es una sección, no el producto.
+- **Las guías se escriben una sola vez**, en `docs/`. El sitio las convierte al construirse, y un enlace roto detiene la construcción.
+- **Un generador propio y pequeño**, con `markdown-it-py` (MIT). La alternativa era MkDocs o similar, con más dependencias y otro diseño que mantener.
+- **Sin analítica, cookies ni recursos de otros sitios.**
+- **Se publica a mano**, igual que la demo.
+
 ## Pendiente de medir
 
 Queda aplazado hasta que se conecte una API o una cámara real:

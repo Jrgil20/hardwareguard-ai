@@ -1,0 +1,37 @@
+<section class="opening">
+  <div>
+    <h1>Revisa tu circuito antes de darle corriente</h1>
+    <p class="lead">HardwareGuard busca errores que dañan componentes en montajes de protoboard. Te dice qué pin falla, por qué y en qué página del datasheet está el límite.</p>
+    <p class="actions"><a class="primary" href="${base}instalar.html">Instalar</a> <a href="${base}demo/">Probar en el navegador</a></p>
+    <p class="muted">Código abierto. Se ejecuta en tu equipo y no necesita cuenta.</p>
+  </div>
+  <figure>
+    <img src="${base}interfaz.png" width="1440" height="900" alt="Esquema con un Arduino Mega que entrega 5 V a un pin del ESP32 que admite 3,6 V. El resultado dice: hay una falla.">
+    <figcaption>Una salida de 5 V conectada a un ESP32, uno de los ejemplos incluidos.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Qué detecta</h2>
+  <ul>
+    <li><b>Cortocircuitos</b> entre alimentaciones o con tierra.</li>
+    <li><b>Demasiada tensión en un pin</b>, como 5 V en un ESP32.</li>
+    <li><b>LED sin resistencia</b> que limite la corriente.</li>
+  </ul>
+  <p>Son reglas fijas, no la opinión de un modelo: el mismo circuito da siempre el mismo resultado. Si falta un dato, responde que no puede concluir.</p>
+</section>
+
+<section>
+  <h2>Cómo le das tu circuito</h2>
+  <dl class="ways">
+    <div><dt><a href="${base}guias/wokwi.html">Desde Wokwi</a></dt><dd>Abre el ZIP de tu proyecto. No necesita clave.</dd></div>
+    <div><dt><a href="${base}guias/circuito-e-informe.html">A mano</a></dt><dd>Con el editor o un archivo JSON. No necesita clave.</dd></div>
+    <div><dt><a href="${base}guias/formas-de-uso.html">Con tu agente</a></dt><dd>Claude Code, Codex, OpenCode u otro mira tu foto y consulta las reglas. No necesita otra clave.</dd></div>
+    <div><dt><a href="${base}guias/camaras.html">Con foto o cámara</a></dt><dd>Necesita la clave de un proveedor de visión. Tú fijas el gasto máximo. Falta probarlo con una API y una cámara reales.</dd></div>
+  </dl>
+</section>
+
+<section>
+  <h2>Hasta dónde llega</h2>
+  <p>Es un prototipo para baja tensión en protoboard. No lo uses con circuitos conectados a la red eléctrica. «Sin fallas detectadas» significa que esas tres reglas no encontraron nada, no que el circuito sea seguro.</p>
+</section>

@@ -8,7 +8,7 @@ Asistente open source que revisa circuitos de baja tensión mientras los armas, 
 
 ## Formas de usarlo
 
-Todas usan las mismas reglas y dan el mismo veredicto. Necesitas [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Todas usan las mismas reglas y dan el mismo veredicto. Necesitas [uv](https://docs.astral.sh/uv/getting-started/installation/) y Git; la [guía de instalación](docs/instalar.md) explica cada paso en Windows, macOS y Linux.
 
 | Quieres | Cómo | ¿Clave de API? |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Todas usan las mismas reglas y dan el mismo veredicto. Necesitas [uv](https://do
 | Que tu agente revise tu montaje | Plugin, MCP o skill | No: mira la foto con su modelo |
 | Modificarlo o integrarlo | Clonar el repositorio | Solo para fotos y cámara |
 
-También hay una [demo sin clave](demo/README.md) que corre entera en el navegador. Todavía no está publicada.
+También hay una [demo sin clave](demo/README.md) que corre entera en el navegador y un [sitio de documentación](sitio/README.md). Todavía no están publicados.
 
 ### Interfaz web
 

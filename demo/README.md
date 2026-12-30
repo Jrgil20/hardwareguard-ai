@@ -11,12 +11,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 -d /tmp/demo
 
 Abre `http://localhost:8080`. La carpeta de salida debe ser nueva o estar vacía.
 
-## Publicarla
-
-1. En GitHub, abre **Settings → Pages** y elige **GitHub Actions** como origen.
-2. En **Actions → Demo**, pulsa **Run workflow** sobre `main`.
-
-No se publica sola al fusionar cambios.
+Se publica como parte del [sitio de documentación](../sitio/README.md).
 
 ## Archivos
 

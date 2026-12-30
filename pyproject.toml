@@ -18,8 +18,9 @@ web = ["starlette>=0.46", "uvicorn>=0.34"]
 hardwareguard = "hardwareguard.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.11", "httpx2"]
+dev = ["pytest>=8", "ruff>=0.11", "httpx2", { include-group = "docs" }]
 catalog = ["pdfplumber>=0.11"]
+docs = ["markdown-it-py>=3"]
 
 [build-system]
 requires = ["hatchling>=1.27"]
