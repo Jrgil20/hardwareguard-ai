@@ -1,7 +1,7 @@
 // Sesión de cámara: una sola acción principal en cada momento.
 import { circuit, clear, load, onChange, sourcesWithoutVoltage } from "./circuit.js";
 import { HELP, frameUrl } from "./api.js";
-import { $, api, el, svg } from "./dom.js";
+import { $, api, base64, el, svg } from "./dom.js";
 import { markOutdated } from "./report.js";
 
 const SUGGESTED_MODE = { beginner: "continuous", intermediate: "staged", expert: "manual" };
@@ -164,15 +164,6 @@ const findCameras = () => run(async () => {
     $("find-cameras").disabled = false;
   }
 });
-
-function base64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(",")[1] ?? "");
-    reader.onerror = () => reject(new Error("No se pudo leer la foto."));
-    reader.readAsDataURL(file);
-  });
-}
 
 async function start() {
   if (!$("settings").reportValidity()) return;

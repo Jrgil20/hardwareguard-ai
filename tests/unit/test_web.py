@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from collections.abc import Iterator
 
 import pytest
@@ -75,3 +76,15 @@ def test_simple_cross_site_forms_are_rejected(client: TestClient) -> None:
 @pytest.mark.parametrize("path", ["/static/../server.py", "/static/%2e%2e/server.py"])
 def test_static_files_cannot_escape_their_folder(client: TestClient, path: str) -> None:
     assert client.get(path).status_code == 404
+
+
+def test_wokwi_project_is_converted(client: TestClient) -> None:
+    diagram = b'{"parts": [{"type": "wokwi-arduino-uno", "id": "uno"}], "connections": []}'
+    body = {"file": base64.b64encode(diagram).decode()}
+
+    response = client.post("/api/import", json=body)
+
+    assert client.post("/api/review", json=response.json()["circuit"]).status_code == 200
+    assert client.post("/api/import", json={"file": "e30="}).status_code == 422
+    client.cookies.clear()
+    assert client.post("/api/import", json=body).status_code == 401

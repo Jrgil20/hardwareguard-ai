@@ -102,7 +102,7 @@ export async function review() {
       const ref = refOf(component, pin);
       return field(`Tensión de ${ref} (V)`, numberInput(pin, "voltage_v", `missing:${ref}`));
     });
-    $("report").replaceChildren(verdict("inconclusive", "Falta la tensión", "Una cámara no puede medirla. Escríbela para ver el resultado."), el("div", { className: "missing" }, inputs));
+    $("report").replaceChildren(verdict("inconclusive", "Falta la tensión", `${document.body.dataset.view === "camera" ? "Una cámara no puede medirla. " : ""}Escríbela para ver el resultado.`), el("div", { className: "missing" }, inputs));
     return;
   }
   try {

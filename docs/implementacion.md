@@ -217,6 +217,7 @@ Cada guía se escribe junto con el código que explica:
 - [x] [Conectar una API de visión de forma segura](guias/04-conectar-una-api-de-vision.md), sin probar con una real.
 - [x] [Formas de uso](guias/05-formas-de-uso.md).
 - [x] [Elegir y medir una cámara](guias/06-camaras.md), sin probar con una física.
+- [x] [Empezar en Wokwi y revisar aquí](guias/07-wokwi.md).
 
 ## Sesión de cámara
 

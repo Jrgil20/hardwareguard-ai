@@ -115,9 +115,10 @@
         <h2 id="circuit-title">Circuito</h2>
         <label id="example-field">Ejemplo <select id="example"></select></label>
         <button type="button" id="open">Abrir</button>
-        <input type="file" id="file" accept=".json,application/json" hidden>
+        <input type="file" id="file" accept=".json,.zip,application/json,application/zip" hidden>
         <button type="button" id="save">Guardar</button>
       </div>
+      <p id="open-hint" class="muted">También puedes abrir un proyecto de <a href="https://wokwi.com" target="_blank" rel="noreferrer">Wokwi</a>: su ZIP o su diagram.json.</p>
       <div id="schematic" class="schematic"></div>
       <ul class="legend" aria-label="Colores del esquema">
         <li class="power">Alimentación</li><li class="signal">Señal</li><li class="ground">Tierra</li><li class="bad">Con problema</li>

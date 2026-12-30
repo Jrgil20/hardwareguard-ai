@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import importlib.util
+import json
 import shutil
 import sys
 import tempfile
@@ -14,11 +15,17 @@ from dataclasses import replace
 from pathlib import Path
 
 from hardwareguard.adapters.settings import SettingsError, SettingsStore
+from hardwareguard.adapters.wokwi import (
+    MAX_PROJECT_BYTES,
+    ImportProjectError,
+    import_project,
+    is_wokwi,
+)
 from hardwareguard.application.observation import Frame
 from hardwareguard.application.profiles import AssistanceLevel, Presentation, present
 from hardwareguard.application.review import review_circuit
 from hardwareguard.catalog import load_catalog
-from hardwareguard.contracts.circuit import MAX_INPUT_BYTES, InvalidCircuitError, parse_circuit
+from hardwareguard.contracts.circuit import InvalidCircuitError, parse_circuit
 from hardwareguard.contracts.report import ReportOutput
 from hardwareguard.domain.circuit import Circuit, PinRole
 from hardwareguard.domain.findings import Outcome, Severity, Verdict
@@ -65,8 +72,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="hardwareguard", description="Revisa circuitos de baja tensión."
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    check = commands.add_parser("check", help="revisa un circuito en JSON")
-    check.add_argument("circuit", type=Path, help="archivo JSON del circuito")
+    check = commands.add_parser("check", help="revisa un circuito en JSON o un proyecto de Wokwi")
+    check.add_argument("circuit", type=Path, help="circuito en JSON, diagram.json o ZIP de Wokwi")
     check.add_argument("--json", action="store_true", help="muestra el informe en JSON")
     check.add_argument(
         "--nivel",
@@ -320,8 +327,8 @@ def _with_supply_voltage(circuit: Circuit, volts: float) -> Circuit:
 def _check(args: argparse.Namespace) -> int:
     try:
         with args.circuit.open("rb") as file:
-            circuit = parse_circuit(file.read(MAX_INPUT_BYTES + 1))
-    except (OSError, InvalidCircuitError) as error:
+            circuit = _read_circuit(file.read(MAX_PROJECT_BYTES + 1))
+    except (OSError, ImportProjectError, InvalidCircuitError) as error:
         reason = error.strerror if isinstance(error, OSError) and error.strerror else str(error)
         print(f"Entrada no válida: {_printable(reason)}", file=sys.stderr)
         return EXIT_INVALID_INPUT
@@ -332,6 +339,20 @@ def _check(args: argparse.Namespace) -> int:
     else:
         print(render(present(review, _LEVELS[args.nivel])))
     return EXIT_CODES[review.assessment.verdict]
+
+
+def _read_circuit(raw: bytes) -> Circuit:
+    if not is_wokwi(raw):
+        return parse_circuit(raw)
+    project = import_project(raw)
+    for notice in project.notices:
+        print(f"Aviso: {_printable(notice)}", file=sys.stderr)
+    for component in project.circuit["components"]:
+        if any(p["role"] == "source" and "voltage_v" not in p for p in component["pins"]):
+            raise ImportProjectError(
+                f"falta la tensión de {component['id']}; ábrelo en la interfaz web para escribirla"
+            )
+    return parse_circuit(json.dumps(project.circuit).encode())
 
 
 def render(presentation: Presentation) -> str:

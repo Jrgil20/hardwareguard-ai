@@ -334,6 +334,18 @@ Pedida por el autor. Es una página estática para GitHub Pages con el editor, l
 
 **Aplazado: usar una clave en la demo.** OpenAI pide [no usar claves en navegadores](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety), y los sitios de proyecto de un usuario [comparten dominio](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Si se retoma, la opción es [OpenRouter con OAuth](https://openrouter.ai/docs/guides/overview/auth/oauth), con límite y vencimiento, la clave solo en memoria y el tapado de textos resuelto antes. Fuentes consultadas el 2026-12-30.
 
+### D32 — Los proyectos de Wokwi se abren aquí
+
+Pedida por el autor: suele empezar en un simulador ligero. HardwareGuard no simula; lo complementa.
+
+- **Se empieza por Wokwi** porque su formato es [JSON documentado](https://docs.wokwi.com/diagram-format) y conserva las conexiones. Tinkercad solo exporta el circuito como [placa `.brd`, imagen, PDF o lista de piezas](https://www.tinkercad.com/blog/tinkertips-export-options), y Falstad describe esquemas sin placas Arduino. Quedan aplazados.
+- **Se abre un archivo, no un enlace.** La descarga por enlace existe, pero no está en su documentación, y obligaría a conectarse a internet.
+- **Cada placa se divide en alimentación y chip**, para aplicar los límites citados. Se añade el ATmega328P del Uno y el Nano al catálogo.
+- **Lo que no se sabe no se inventa:** los sensores quedan sin datos y `pinMode` solo se lee si no hay ambigüedad. La persona ve la lista de supuestos.
+- **El ZIP se lee en memoria**, con límites de tamaño. No se extrae ni se ejecuta nada.
+
+Detalles en la [guía 7](docs/guias/07-wokwi.md). Fuentes consultadas el 2026-12-30.
+
 ## Pendiente de medir
 
 Queda aplazado hasta que se conecte una API o una cámara real:

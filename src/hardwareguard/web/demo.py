@@ -13,9 +13,10 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
 
 from hardwareguard.adapters.settings import Settings, SettingsStore
+from hardwareguard.adapters.wokwi import ImportProjectError
 from hardwareguard.application.profiles import AssistanceLevel
 from hardwareguard.contracts.circuit import InvalidCircuitError
-from hardwareguard.web.content import example_circuits, part_pins, review_json
+from hardwareguard.web.content import example_circuits, import_json, part_pins, review_json
 
 if TYPE_CHECKING:
     from hardwareguard.web.session import SessionPanel
@@ -36,7 +37,7 @@ class Demo:
         """Responde como la API local: ``{"data": …}`` o ``{"error": …}``."""
         try:
             return json.dumps({"data": self._route(path, body)})
-        except (DemoError, InvalidCircuitError) as error:
+        except (DemoError, ImportProjectError, InvalidCircuitError) as error:
             return json.dumps({"error": str(error)})
 
     def _route(self, path: str, body: str | None) -> Any:
@@ -51,6 +52,8 @@ class Demo:
                 return {"settings": Settings().model_dump(mode="json")}
             case ["review"] if body is not None:
                 return review_json(raw, _level(url.query))
+            case ["import"] if body is not None:
+                return import_json(raw)
             case ["session", "estimate"]:
                 return self._session().estimate()
             case ["session", "frame"]:
