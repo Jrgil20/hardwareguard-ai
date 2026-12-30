@@ -38,10 +38,25 @@ Se permiten modelos externos de visión y de apoyo a decisiones. Los datos pasan
 
 Esto **retira la regla «100 % local / air-gapped»** de la especificación original. Los modelos locales quedan como posible variante para una instalación industrial que no pueda enviar datos fuera; no forman parte de la primera versión.
 
+### D6 — Cámara siempre conectada
+
+La cámara es la entrada principal y acompaña el montaje durante toda la sesión. No es una herramienta de fotos sueltas.
+
+### D7 — La persona define su experiencia y su consumo
+
+Cada persona elige cuánta ayuda recibe y cuántos tokens está dispuesta a gastar. Quien monta circuitos a diario no necesita la misma supervisión que un principiante.
+
+### D8 — Proyecto open source
+
+El código será abierto. La licencia concreta está pendiente (P7).
+
 ## Arquitectura resultante
 
 ```text
-foto ──► sanitización local ──► proxy ──► API de visión
+cámara ──► detección local de cambios ──► ¿toca revisar? ¿queda presupuesto?
+                                              │ sí
+                                              ▼
+           sanitización local ──► proxy ──► API de visión
                                               │
                                    conexiones propuestas
                                               ▼
@@ -56,7 +71,9 @@ circuito en JSON ─────────────► validación y correc
                                        no concluyente
 ```
 
-También se puede entrar con un circuito en JSON, sin foto ni API. Así el núcleo funciona y se prueba sin conexión.
+El video se procesa en el equipo y no se envía. Solo salen imágenes puntuales, ya sanitizadas.
+
+El núcleo también acepta un circuito en JSON, para desarrollarlo y probarlo sin cámara ni conexión.
 
 | Tarea | Método | ¿Usa modelo? |
 | --- | --- | --- |
@@ -65,6 +82,8 @@ También se puede entrar con un circuito en JSON, sin foto ni API. Así el núcl
 | Límites del componente | Tabla revisada, con página del datasheet | No |
 | Búsqueda en datasheets | Número de parte exacto y BM25 | No |
 | Veredicto e informe | Resultado de las reglas y plantillas | No |
+| Saber si el montaje cambió y la imagen es nítida | Visión clásica local (OpenCV) | No |
+| Decidir cuándo revisar y cuánto gastar | Modo elegido y contador de presupuesto | No |
 | Leer componentes y cables en una foto | API de visión; salida validada y confirmada | Sí |
 | Extraer datos de un datasheet nuevo | Parser; modelo opcional con revisión humana | Opcional |
 
@@ -84,6 +103,10 @@ Tampoco reconoce por sí solo que un diseño sea confidencial: detectar datos pe
 
 En 2026 se publicaron versiones comprometidas en dos ocasiones: 1.82.7 y 1.82.8 en marzo [4], y 1.107.0 en octubre [5]. La de octubre tenía procedencia y firma válidas [6], de modo que verificar la firma no basta.
 
+### Creer que la cámara protege todo el tiempo
+
+Entre una revisión y otra nadie analiza el circuito. La cámara tampoco ve tensiones, cables tapados ni fallas internas. La pantalla debe mostrar cuándo fue la última revisión y avisar si el montaje cambió después. El sistema ayuda, pero no es un dispositivo de seguridad.
+
 ### Dependencia externa
 
 Los modelos cambian, cuestan dinero y pueden no estar disponibles. Las respuestas pueden variar. Por eso el resultado del modelo se guarda y se confirma antes de aplicar las reglas: el mismo circuito confirmado debe dar siempre el mismo veredicto.
@@ -101,7 +124,7 @@ Antes de enviar una foto:
 1. Eliminar metadatos, incluida la ubicación.
 2. Recortar a la zona del circuito.
 3. Tapar texto ajeno al circuito y conservar los códigos de los componentes.
-4. Mostrar la imagen final y pedir confirmación.
+4. Mostrar la imagen final al iniciar la sesión y pedir permiso para el encuadre elegido. Si el encuadre cambia, volver a pedirlo.
 5. Registrar qué se envió, a quién y su huella SHA-256, sin guardar claves.
 
 El texto leído en la foto se trata como dato, nunca como instrucción.
@@ -115,6 +138,7 @@ LiteLLM ofrece un punto de acceso único a varios proveedores, claves con presup
 - Se revisan los avisos de seguridad antes de instalar o actualizar.
 - Corre aislado, accesible solo desde el equipo y con claves de gasto limitado.
 - La sanitización ocurre antes del proxy, no solo dentro de él.
+- El límite de gasto se controla también en la aplicación. Sin base de datos, los presupuestos de LiteLLM no bloquean nada y las llamadas continúan [10].
 
 No hace falta hasta conectar la primera API de visión.
 
@@ -124,21 +148,69 @@ Anotar un conjunto pequeño de fotos y comparar proveedores por conexiones corre
 
 La política de datos es criterio de descarte. Por ejemplo, Gemini API usa el contenido del nivel gratuito para mejorar sus productos, con posible revisión humana; en el nivel de pago no lo usa para ese fin [8]. El nivel gratuito serviría solo para fotos de prueba sin información privada. Venezuela figura entre sus países disponibles [9]; el medio de pago está [NO VERIFICADO].
 
-### P5 — Orden de trabajo
+### P5 — Dos ajustes separados: ayuda y consumo
+
+Un experto puede querer mucha revisión en un montaje costoso, y un principiante puede tener poco presupuesto. Por eso no conviene unir ambos ajustes en un solo «nivel».
+
+**Ayuda: cuánto interviene y explica**
+
+| Perfil | Comportamiento |
+| --- | --- |
+| Principiante | Guía por pasos, explica cada hallazgo y pide confirmar las conexiones nuevas |
+| Intermedio | Avisa de fallas y dudas; explicación breve |
+| Experto | Solo fallas críticas y dudas que las afecten; sin explicaciones salvo que las pida |
+
+**Consumo: cuándo se llama a la API**
+
+| Modo | Cuándo revisa |
+| --- | --- |
+| Manual | Solo cuando la persona lo pide |
+| Por etapas | Al terminar un bloque y antes de energizar |
+| Continuo | Tras cada cambio relevante, cuando la imagen se estabiliza |
+
+El perfil propone un modo, pero la persona puede cambiarlo. Valores iniciales: principiante con «continuo», intermedio con «por etapas» y experto con «manual».
+
+Reglas comunes:
+
+- El perfil cambia la frecuencia y el detalle, nunca las reglas eléctricas ni la gravedad de una falla.
+- Solo se confirman las conexiones nuevas o modificadas, no el circuito completo.
+- La persona fija un tope por sesión y otro por mes, en tokens o dinero.
+- Antes de cada llamada se reserva su costo máximo estimado. Si no cabe en el tope, no se hace.
+- Al agotarse el presupuesto, la revisión por API se detiene y se avisa. Las reglas locales siguen funcionando sobre el último circuito confirmado.
+
+### P6 — Revisar por cambios, no por tiempo
+
+Enviar una imagen cada 5 segundos durante 2 horas supone 1.440 llamadas. Revisar 20 cambios en la misma sesión supone 20: 72 veces menos. Los 20 cambios son un ejemplo, no una medición.
+
+La detección local compara la imagen con la última revisada, espera a que salgan las manos y descarta fotos borrosas. Un cambio de luz puede activarla por error y un cable pequeño puede pasar inadvertido; ambos casos deben medirse. Siempre habrá un botón para revisar.
+
+### P7 — Licencia Apache-2.0
+
+Permite uso personal, educativo y comercial, e incluye una concesión expresa de patentes [11]. A cambio, una empresa puede crear una versión cerrada. Si se quiere obligar a publicar las mejoras, incluso en servicios en red, la opción es AGPL-3.0 [11].
+
+La elección afecta a las dependencias:
+
+- PyMuPDF, prevista en la especificación original, usa AGPL-3.0 o licencia comercial [12]. Con Apache-2.0 conviene evitarla y usar pdfplumber, que es MIT [13].
+- LiteLLM es MIT salvo su carpeta `enterprise/` [14]; no se debe depender de esa carpeta.
+
+Además, cada persona usa su propia clave de API, y el repositorio no incluye claves, fotos privadas ni PDFs de fabricantes sin permiso de redistribución. Se publican enlaces a los datasheets y los límites extraídos con su cita.
+
+### P8 — Orden de trabajo
 
 1. Formato JSON del circuito y tres reglas eléctricas, con pruebas.
 2. Tabla de límites de pocos componentes, con citas a sus datasheets.
-3. Informe y corrección manual del circuito.
-4. Fotos anotadas, sanitización, proxy y comparación de APIs de visión.
-5. ngspice, KiCad o LoRA, solo si resuelven un fallo medido.
+3. Informe, corrección manual y perfiles de ayuda.
+4. Cámara conectada, detección local de cambios y contador de presupuesto con una API simulada.
+5. Fotos anotadas, sanitización, proxy y comparación de APIs de visión.
+6. ngspice, KiCad o LoRA, solo si resuelven un fallo medido.
 
-Los pasos 1 a 3 no necesitan GPU, API ni gasto. El plan del [PR #1](https://github.com/Jrgil20/hardwareguard-ai/pull/1) coincide en empezar por las reglas, pero su fase 3 supone un modelo local en la Spark y debe ajustarse.
+Los pasos 1 a 4 no necesitan GPU, API ni gasto en modelos; el 4 requiere una cámara. El plan del [PR #1](https://github.com/Jrgil20/hardwareguard-ai/pull/1) coincide en empezar por las reglas, pero su fase 3 supone un modelo local en la Spark y debe ajustarse.
 
 ## Preguntas abiertas
 
-- ¿Es para uso personal, laboratorio educativo o producto comercial?
-- ¿Las fotos pueden contener diseños confidenciales de terceros?
-- ¿Cuál es el presupuesto mensual máximo de APIs?
+- ¿Apache-2.0 o AGPL-3.0?
+- ¿Qué cámara se usará primero: webcam fija o teléfono?
+- ¿Cuál es el tope de gasto predeterminado por sesión?
 
 ## Fuentes
 
@@ -153,3 +225,8 @@ Consultadas el 2026-12-30.
 7. LiteLLM AI Gateway: https://docs.litellm.ai/docs/simple_proxy
 8. Términos de Gemini API: https://ai.google.dev/gemini-api/terms
 9. Países disponibles de Gemini API: https://ai.google.dev/gemini-api/docs/available-regions
+10. LiteLLM, presupuestos y límites: https://docs.litellm.ai/docs/proxy/users
+11. Comparación de licencias: https://choosealicense.com/licenses/
+12. PyMuPDF, licencia: https://github.com/pymupdf/PyMuPDF#licensing
+13. pdfplumber, licencia: https://github.com/jsvine/pdfplumber/blob/stable/LICENSE.txt
+14. LiteLLM, licencia: https://github.com/BerriAI/litellm/blob/main/LICENSE
