@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "part": "ATmega328P",
+  "manufacturer": "Microchip Technology",
+  "document": {
+    "title": "ATmega48A/PA/88A/PA/168A/PA/328/P Data Sheet",
+    "revision": "DS40002061B",
+    "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU08/ProductDocuments/DataSheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+    "sha256": "b9b9d83cda56a95d999ea8d54fe5a540748ae9020e5e7ae19b913d384ba9320e",
+    "retrieved": "2026-12-30"
+  },
+  "notes": [
+    "Los nombres son los del chip, no los de la placa Arduino: usa PB5, no D13.",
+    "PC6 solo aparece como RESET, su función en las placas Arduino."
+  ],
+  "limits": [
+    {
+      "kind": "fixed",
+      "pins": [
+        "VCC"
+      ],
+      "max_v": 6.0,
+      "rating": "absolute_maximum",
+      "condition": "Respecto a GND, de −40 a 85 °C.",
+      "page": 308,
+      "section": "29.1, Absolute Maximum Ratings",
+      "quote": "Maximum Operating Voltage. . . . . . . . . . . . . . . . .6.0V"
+    },
+    {
+      "kind": "fixed",
+      "pins": [
+        "RESET"
+      ],
+      "max_v": 13.0,
+      "rating": "absolute_maximum",
+      "condition": "Respecto a GND, de −40 a 85 °C.",
+      "page": 308,
+      "section": "29.1, Absolute Maximum Ratings",
+      "quote": "Voltage on RESET with respect to Ground-0.5V to +13.0V"
+    },
+    {
+      "kind": "relative",
+      "pins": [
+        "PB0",
+        "PB1",
+        "PB2",
+        "PB3",
+        "PB4",
+        "PB5",
+        "PB6",
+        "PB7",
+        "PC0",
+        "PC1",
+        "PC2",
+        "PC3",
+        "PC4",
+        "PC5",
+        "PD0",
+        "PD1",
+        "PD2",
+        "PD3",
+        "PD4",
+        "PD5",
+        "PD6",
+        "PD7",
+        "ADC6",
+        "ADC7",
+        "AVCC",
+        "AREF"
+      ],
+      "supply_pin": "VCC",
+      "offset_v": 0.5,
+      "rating": "absolute_maximum",
+      "condition": "Respecto a GND, de −40 a 85 °C.",
+      "page": 308,
+      "section": "29.1, Absolute Maximum Ratings",
+      "quote": "with respect to Ground . . . . . . . . . .-0.5V to V +0.5V"
+    }
+  ]
+}

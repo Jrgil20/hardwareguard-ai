@@ -26,6 +26,7 @@ Read [`DECISIONES.md`](./DECISIONES.md) and [`docs/implementacion.md`](./docs/im
 - Users enter their own key in the web settings, `hardwareguard key set` or `HARDWAREGUARD_API_KEY` plus `HARDWAREGUARD_API_URL`. A key is only sent to the address it was given for (`SettingsStore.key_for`). Never ask for it in chat, return it, log it or accept it as an argument.
 - The web server requires the per-run link code (`web/access.py`). Keep every new route behind it; never log or store the code.
 - The public demo (`demo/`, `web/demo.py`) has no keys, photos, camera or third-party requests. It reuses `web/static/`; run `demo/build.py` after changing `index.html`, and keep server calls in `static/api.js`.
+- Wokwi import (`adapters/wokwi.py`) reads files in memory only: no network, extraction or code execution. Anything ambiguous stays unknown and produces a notice.
 - The MCP server is read-only: no network, files, camera or keys. It gives no verdict until the user confirms the circuit.
 - No paid call without a user-defined budget.
 - The CLI reads only the file the user names. Resolve any other path, and every write, and restrict it to the configured data directory.

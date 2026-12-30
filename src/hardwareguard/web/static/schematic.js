@@ -5,7 +5,7 @@ import { svg, volts } from "./dom.js";
 const PIN = 62;
 const GAP = 34;
 const RAIL = 34;
-const LEFT = 116;
+const LEFT = 136;
 const BODY = 118;
 
 const SYMBOLS = {
@@ -118,6 +118,9 @@ export function drawSchematic(findings, onSelect) {
 
   const width = x + 24;
   const height = bodyY + BODY + 30 + Math.max(1, bottom.length) * RAIL;
-  return svg("svg", { viewBox: `0 0 ${width} ${height}`, width, height, role: "group", "aria-label": "Esquema del circuito. Elige un componente para editarlo." },
+  const picture = svg("svg", { viewBox: `0 0 ${width} ${height}`, width, height, role: "group", "aria-label": "Esquema del circuito. Elige un componente para editarlo." },
     ...rails, ...wires, ...bodies, ...texts);
+  // Con muchos componentes se desplaza en vez de encogerse hasta no leerse.
+  picture.style.minWidth = `${Math.round(width * 0.8)}px`;
+  return picture;
 }

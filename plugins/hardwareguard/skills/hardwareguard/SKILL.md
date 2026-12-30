@@ -36,6 +36,8 @@ Si no tienes `check_circuit`, usa la terminal. Requiere [uv](https://docs.astral
 uvx --from "git+https://github.com/Jrgil20/hardwareguard-ai" hardwareguard check circuito.json --json
 ```
 
+`check` también lee un `diagram.json` o ZIP de Wokwi. Muestra a la persona los avisos que imprime y confirma con ella las conexiones y los modos antes de dar el resultado.
+
 Códigos de salida: 0 sin fallas detectadas, 1 falla, 2 entrada no válida, 3 no concluyente. Si no puedes ejecutar comandos, dilo y no des un veredicto propio.
 
 ## Formato del circuito

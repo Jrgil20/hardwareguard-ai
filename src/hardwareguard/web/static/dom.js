@@ -27,3 +27,12 @@ export function select(options, value, onchange) {
 }
 
 export const volts = (value) => `${value.toLocaleString("es")} V`;
+
+export function base64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1] ?? "");
+    reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
+    reader.readAsDataURL(file);
+  });
+}

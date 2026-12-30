@@ -18,10 +18,17 @@ from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from hardwareguard.adapters.settings import SettingsError, SettingsStore
+from hardwareguard.adapters.wokwi import ImportProjectError
 from hardwareguard.application.profiles import AssistanceLevel
 from hardwareguard.contracts.circuit import MAX_INPUT_BYTES, InvalidCircuitError
 from hardwareguard.web.access import Access
-from hardwareguard.web.content import example_circuits, part_pins, review_json
+from hardwareguard.web.content import (
+    MAX_IMPORT_BYTES,
+    example_circuits,
+    import_json,
+    part_pins,
+    review_json,
+)
 
 if TYPE_CHECKING:
     from hardwareguard.web.session import SessionPanel
@@ -145,6 +152,16 @@ async def review(request: Request) -> Response:
         return error(str(reason), 422)
 
 
+async def import_file(request: Request) -> Response:
+    try:
+        body = await read_body(request, MAX_IMPORT_BYTES)
+        return JSONResponse(await run_in_threadpool(import_json, body))
+    except BodyTooLargeError:
+        return error("el proyecto es demasiado grande", 413)
+    except ImportProjectError as reason:
+        return error(str(reason), 422)
+
+
 def session_routes(panel: SessionPanel) -> list[Route]:
     from hardwareguard.web.session import SessionError
 
@@ -217,6 +234,7 @@ def create_app(
             Route("/api/catalog", catalog),
             Route("/api/examples", examples),
             Route("/api/review", review, methods=["POST"]),
+            Route("/api/import", import_file, methods=["POST"]),
             *(session_routes(panel) if panel else []),
             *(settings_routes(settings) if settings else []),
             Mount("/static", StaticFiles(directory=_STATIC)),

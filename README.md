@@ -26,6 +26,10 @@ uvx --from "hardwareguard[all] @ git+https://github.com/Jrgil20/hardwareguard-ai
 
 Se abre en tu navegador con un enlace secreto, que también aparece en la terminal. Cambia en cada inicio; no lo compartas. Puedes editar un circuito y ver una simulación sin configurar nada. Para fotos o cámara, elige proveedor y pega tu clave en **Ajustes**: se guarda solo en tu equipo. Las imágenes necesitan además [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html), que tapa los textos antes de enviarlas.
 
+### Tu proyecto de Wokwi
+
+Si primero simulas en [Wokwi](https://wokwi.com), pulsa **Abrir** y elige el ZIP de tu proyecto. Se convierten las placas Arduino Uno, Nano y Mega y las ESP32 más comunes, la protoboard y los modos de `pinMode`. Los sensores y pantallas se conservan, pero sin límites eléctricos. Ver la [guía 7](docs/guias/07-wokwi.md).
+
 ### Tu agente de código
 
 **Claude Code**, dentro de una sesión:
@@ -63,7 +67,7 @@ También hay `demo` (simulación en la terminal), `cameras` (busca cámaras y mi
   - cortocircuito entre alimentaciones o entre alimentación y tierra;
   - tensión superior a la que admite un pin, como 5 V en un ESP32;
   - LED conectado sin resistencia limitadora.
-- **Cita el datasheet** para los límites del ESP32-WROOM-32 y el ATmega2560.
+- **Cita el datasheet** para los límites del ESP32-WROOM-32, el ATmega2560 y el ATmega328P.
 - **Responde** falla, sin fallas detectadas o no concluyente. Si falta un dato, no lo inventa.
 - **Avisa cuando el montaje cambió** desde la última revisión.
 - **Propone cambios en el circuito** a partir de una imagen, para que los confirmes.
@@ -113,7 +117,7 @@ El alcance inicial son montajes de baja tensión en protoboard. No debe usarse p
 
 ## Documentación
 
-- Guías: [circuito e informe](docs/guias/01-circuito-e-informe.md), [añadir una regla](docs/guias/02-agregar-una-regla.md), [añadir un componente](docs/guias/03-agregar-un-componente.md), [conectar una API de visión](docs/guias/04-conectar-una-api-de-vision.md) (sin probar con una real), [formas de uso](docs/guias/05-formas-de-uso.md) y [cámaras](docs/guias/06-camaras.md).
+- Guías: [circuito e informe](docs/guias/01-circuito-e-informe.md), [añadir una regla](docs/guias/02-agregar-una-regla.md), [añadir un componente](docs/guias/03-agregar-un-componente.md), [conectar una API de visión](docs/guias/04-conectar-una-api-de-vision.md) (sin probar con una real), [formas de uso](docs/guias/05-formas-de-uso.md), [cámaras](docs/guias/06-camaras.md) y [proyectos de Wokwi](docs/guias/07-wokwi.md).
 - [Plan de implementación](docs/implementacion.md): estructura, formato del circuito, reglas y criterios de aceptación.
 - [Decisiones](DECISIONES.md): qué se decidió, por qué y con qué fuentes.
 - [Estado](STATUS.md)

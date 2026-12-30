@@ -1,6 +1,6 @@
 import { leaveCamera, openCamera, prefill } from "./camera.js";
 import { circuit, load, onChange, useView } from "./circuit.js";
-import { $, api, el } from "./dom.js";
+import { $, api, base64, el } from "./dom.js";
 import { editComponent, notify, renderEditor, setCatalog } from "./editor.js";
 import { loadPreferences, onPreferences } from "./preferences.js";
 import { markOutdated, review, setSelect } from "./report.js";
@@ -16,7 +16,7 @@ function show(view) {
     leaveCamera();
     return;
   }
-  $("example-field").hidden = $("open").hidden = view === "camera";
+  $("example-field").hidden = $("open").hidden = $("open-hint").hidden = view === "camera";
   $("camera").hidden = $("now").hidden = view === "manual";
   notify("");
   markOutdated("");
@@ -30,17 +30,33 @@ $("view-camera").onclick = () => show("camera");
 $("view-settings").onclick = () => show("settings");
 document.addEventListener("open-settings", () => { show("settings"); $("provider").focus(); });
 $("level").addEventListener("change", review);
+const MAX_PROJECT = 5_000_000;
+const isWokwi = (data) => Array.isArray(data?.parts) && Array.isArray(data?.connections);
+
+async function openWokwi(file) {
+  const { circuit: imported, notices } = await api("/api/import", { file: await base64(file) });
+  load(imported);
+  notify(el("div", {},
+    el("p", { textContent: `Se abrió ${file.name} desde Wokwi. Antes de confiar en el resultado:` }),
+    el("ul", {}, notices.map((text) => el("li", { textContent: text })))));
+}
+
 $("open").onclick = () => $("file").click();
 $("file").onchange = async () => {
   const [file] = $("file").files;
   $("file").value = "";
   if (!file) return;
   try {
-    const data = JSON.parse(await file.text());
-    await api("/api/review", data);
-    load(data);
+    if (file.size > MAX_PROJECT) throw new Error("supera los 5 MB");
+    const data = file.name.toLowerCase().endsWith(".zip") ? null : JSON.parse(await file.text());
+    if (!data || isWokwi(data)) {
+      await openWokwi(file);
+    } else {
+      await api("/api/review", data);
+      load(data);
+      notify(`Se abrió ${file.name}.`);
+    }
     $("example").value = "";
-    notify(`Se abrió ${file.name}.`);
   } catch (error) {
     notify(`No se pudo abrir el archivo: ${error.message}`);
   }
