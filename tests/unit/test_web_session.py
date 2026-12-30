@@ -15,6 +15,7 @@ from starlette.testclient import TestClient
 
 from hardwareguard.adapters.sanitizer import Word
 from hardwareguard.adapters.settings import SettingsStore
+from hardwareguard.web.access import Access
 from hardwareguard.web.server import create_app
 from hardwareguard.web.session import SessionPanel
 
@@ -29,8 +30,10 @@ class NoText:
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
-    app = create_app(8765, SessionPanel(tmp_path, SettingsStore(tmp_path / "home"), NoText()))
+    access = Access(8765)
+    app = create_app(access, SessionPanel(tmp_path, SettingsStore(tmp_path / "home"), NoText()))
     with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        client.get(access.url)
         yield client
 
 
