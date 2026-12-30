@@ -4,7 +4,7 @@ Qué cambia en cada versión para quien usa HardwareGuard. Cómo se publica: [gu
 
 ## Sin publicar
 
-Nada todavía.
+- Página «Ayúdanos a probar» y formulario para enviar resultados.
 
 ## 0.2.0 (2026-12-30)
 

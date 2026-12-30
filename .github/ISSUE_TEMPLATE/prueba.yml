@@ -1,0 +1,58 @@
+name: Resultado de una prueba
+description: Cuenta cómo te fue con HardwareGuard, haya funcionado o no.
+title: "Prueba: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por probarlo. Este reporte será público: no pegues claves, el enlace que abre la web local, la dirección de tu cámara ni fotos con datos personales.
+  - type: dropdown
+    id: que
+    attributes:
+      label: ¿Qué probaste?
+      options:
+        - Instalación
+        - Circuito a mano o en JSON
+        - Proyecto de Wokwi
+        - Agente de código
+        - Cámara
+        - API de visión
+        - Otra cosa
+    validations:
+      required: true
+  - type: dropdown
+    id: resultado
+    attributes:
+      label: ¿Cómo te fue?
+      options:
+        - Funcionó
+        - Funcionó a medias
+        - No funcionó
+        - Funcionó, pero el resultado del circuito es incorrecto
+    validations:
+      required: true
+  - type: textarea
+    id: detalle
+    attributes:
+      label: ¿Qué pasó?
+      description: Qué hiciste, qué esperabas y qué salió. Si hubo un error, copia el mensaje.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión
+      description: Lo que muestra `hardwareguard --version`.
+      placeholder: hardwareguard 0.2.0 (estable, 39aeacb)
+  - type: input
+    id: sistema
+    attributes:
+      label: Sistema y equipo
+      description: Sistema operativo y, si aplica, navegador, agente, cámara o modelo de visión.
+      placeholder: Windows 11, Firefox, cámara USB Logitech C270
+  - type: textarea
+    id: circuito
+    attributes:
+      label: Circuito
+      description: Opcional. Pega el JSON que descarga el botón «Guardar» o un enlace a tu proyecto de Wokwi.
+      render: json

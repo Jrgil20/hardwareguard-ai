@@ -50,6 +50,8 @@ def test_home_links_exist() -> None:
     text = (DOCS / "index.html").read_text("utf-8")
     for link in re.findall(r'(?:href|src)="([^"]+)"', text):
         target = DOCS / link
+        if link.startswith("https://"):
+            continue
         assert target.exists() or target.with_suffix(".md").exists(), link
 
 

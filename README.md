@@ -126,6 +126,11 @@ El alcance inicial son montajes de baja tensión en protoboard. No debe usarse p
 
 **Documentación adicional:** el proyecto nació como una idea para la NVIDIA DGX Spark. Se conservan la [especificación original](docs/historico/especificacion-dgx-spark.md) y los [requisitos del curso](docs/historico/requisitos-curso.md), pero ya no rigen el desarrollo.
 
+## Ayúdanos
+
+- **Pruébalo:** faltan pruebas en Windows y macOS, con cámaras y con circuitos de otras personas. [Elige una prueba](docs/ayudanos-a-probar.md) y [envía tu resultado](https://github.com/Jrgil20/hardwareguard-ai/issues/new?template=prueba.yml).
+- **Dale una estrella** al repositorio si te resulta útil: ayuda a que otras personas lo encuentren.
+
 ## Licencia
 
 [Apache-2.0](LICENSE): puedes usarlo, modificarlo, integrarlo y venderlo, también en productos cerrados. Al redistribuirlo, conserva la licencia y los avisos, e indica los archivos que cambiaste. La interfaz incluye las tipografías Atkinson Hyperlegible Next y Mono, con licencia [OFL-1.1](src/hardwareguard/web/static/fonts/OFL-next.txt).
