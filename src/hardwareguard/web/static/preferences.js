@@ -63,14 +63,15 @@ function showProvider() {
 
 function showKey() {
   const same = saved.settings.vision?.base_url === $("base-url").value.replace(/\/+$/, "");
-  const environment = saved.key === "environment";
+  const environment = saved.key === "environment" && same;
   const file = saved.key === "file" && same;
   $("api-key").disabled = environment;
   $("api-key").placeholder = file ? "Guardada. Escribe otra para cambiarla" : "";
   $("forget-key").hidden = !file;
+  const ignored = saved.key_problem && same ? `${saved.key_problem[0].toUpperCase()}${saved.key_problem.slice(1)}. ` : "";
   $("key-note").textContent = environment
-    ? "Se usa la variable HARDWAREGUARD_API_KEY."
-    : `Se guarda sin cifrar en ${saved.home}, en un archivo que solo lee tu usuario. Solo se envía a esta dirección.`;
+    ? "Se usa la variable HARDWAREGUARD_API_KEY, solo con esta dirección."
+    : `${ignored}La clave que escribas aquí se guarda sin cifrar en ${saved.home}, en un archivo que solo lee tu usuario. Solo se envía a esta dirección.`;
 }
 
 function vision() {

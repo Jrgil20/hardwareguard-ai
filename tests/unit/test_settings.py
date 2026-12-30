@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from hardwareguard.adapters.openai_vision import OpenAiVisionProvider
 from hardwareguard.adapters.settings import (
     KEY_VARIABLE,
+    URL_VARIABLE,
     Settings,
     SettingsError,
     SettingsStore,
@@ -33,6 +34,7 @@ VALID = {"schema_version": 1, "components": [], "connections": []}
 @pytest.fixture(autouse=True)
 def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(KEY_VARIABLE, raising=False)
+    monkeypatch.delenv(URL_VARIABLE, raising=False)
 
 
 def vision(url: str = "https://api.example.com/v1", **extra: object) -> VisionSettings:
@@ -43,22 +45,76 @@ def test_key_is_private_and_bound_to_the_address(tmp_path: Path) -> None:
     store = SettingsStore(tmp_path / "home")
     store.save(Settings(vision=vision()))
     store.set_key(KEY)
-    assert store.key() == KEY
+    assert store.key_for(vision()) == KEY
     assert stat.S_IMODE((store.home / "credentials.json").stat().st_mode) == 0o600
     assert KEY not in store.config.read_text()
 
     store.save(Settings(vision=vision("https://otro.example.com/v1")))
 
-    assert store.key() is None
+    assert store.key_for(vision("https://otro.example.com/v1")) is None
     assert store.key_source() is None
 
 
-def test_environment_key_wins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_environment_key_wins_only_for_its_address(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     store = SettingsStore(tmp_path)
     store.save(Settings(vision=vision()))
     store.set_key(KEY)
-    monkeypatch.setenv(KEY_VARIABLE, "otra")
-    assert (store.key(), store.key_source()) == ("otra", "environment")
+    monkeypatch.setenv(KEY_VARIABLE, "del-entorno")
+    monkeypatch.setenv(URL_VARIABLE, "https://api.example.com/v1/")
+    assert (store.key_for(vision()), store.key_source()) == ("del-entorno", "environment")
+    assert store.environment_problem() is None
+
+    other = vision("https://otro.example.com/v1")
+    store.save(Settings(vision=other))
+
+    assert store.key_for(other) is None
+    assert store.key_source() is None
+    assert "no coincide" in (store.vision_problem() or "")
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        None,
+        "",
+        "/",
+        "https://api.example.com",
+        "https://api.example.com/v1/otra",
+        "https://api.example.com.evil.example/v1",
+        "http://api.example.com/v1",
+    ],
+)
+def test_environment_key_without_its_exact_address_is_not_used(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, address: str | None
+) -> None:
+    store = SettingsStore(tmp_path)
+    store.save(Settings(vision=vision()))
+    monkeypatch.setenv(KEY_VARIABLE, "del-entorno")
+    if address is not None:
+        monkeypatch.setenv(URL_VARIABLE, address)
+    assert store.key_for(vision()) is None
+    problem = store.vision_problem() or ""
+    assert URL_VARIABLE in problem
+    assert "del-entorno" not in problem
+
+    store.set_key(KEY)
+
+    assert (store.key_for(vision()), store.key_source()) == (KEY, "file")
+    assert store.vision_problem() is None
+
+
+def test_doctor_warns_about_an_ignored_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("HARDWAREGUARD_HOME", str(tmp_path))
+    monkeypatch.setenv(KEY_VARIABLE, "del-entorno")
+    SettingsStore().save(Settings(vision=vision("http://localhost:4000/v1")))
+    assert main(["doctor"]) == 0
+    output = capsys.readouterr().out
+    assert f"Aviso: falta indicar en {URL_VARIABLE}" in output
+    assert "del-entorno" not in output
 
 
 @pytest.mark.parametrize(
@@ -103,7 +159,7 @@ def test_key_command_never_prints_the_key(
     output = capsys.readouterr()
     assert KEY not in output.out + output.err
     assert main(["key", "delete"]) == 0
-    assert SettingsStore().key() is None
+    assert SettingsStore().key_for(vision()) is None
 
 
 class Server(ThreadingHTTPServer):

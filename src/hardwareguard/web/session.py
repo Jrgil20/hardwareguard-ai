@@ -200,7 +200,7 @@ class SessionPanel:
         session = open_session(
             ledger=self._store.ledger,
             audit=self._store.audit,
-            provider=OpenAiVisionProvider(vision, self._store.key()),
+            provider=OpenAiVisionProvider(vision, self._store.key_for(vision)),
             mode=body.mode,
             limits=body.limits(),
             reader=self._reader,
