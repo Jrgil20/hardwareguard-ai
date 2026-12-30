@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import sys
+import tempfile
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from hardwareguard.application.profiles import AssistanceLevel, Presentation, present
@@ -12,6 +14,7 @@ from hardwareguard.application.review import review_circuit
 from hardwareguard.catalog import load_catalog
 from hardwareguard.contracts.circuit import MAX_INPUT_BYTES, InvalidCircuitError, parse_circuit
 from hardwareguard.contracts.report import ReportOutput
+from hardwareguard.domain.circuit import Circuit, PinRole
 from hardwareguard.domain.findings import Outcome, Severity, Verdict
 
 EXIT_CODES = {
@@ -35,6 +38,19 @@ _VERDICTS = {
 _OUTCOMES = {Outcome.FAULT: "Falla", Outcome.INCONCLUSIVE: "No concluyente"}
 _SEVERITIES = {Severity.CRITICAL: "crítica", Severity.HIGH: "alta"}
 _RATINGS = {"absolute_maximum": "máximo absoluto", "operating": "límite de operación"}
+_STATUSES = {
+    "watching": "sin cambios",
+    "moving": "hay movimiento",
+    "blurry": "imagen borrosa",
+    "pending": "hay un cambio sin revisar",
+    "awaiting_confirmation": "falta confirmar la propuesta",
+    "consent_required": "falta autorizar el encuadre",
+    "budget_blocked": "sin presupuesto",
+    "sanitization_failed": "no se pudo limpiar la imagen",
+    "audit_failed": "no se pudo anotar el envío; no se envió",
+    "provider_failed": "falló el proveedor",
+    "reviewed": "revisada",
+}
 _QUANTITIES = {"voltage_v": "tensión", "max_voltage_v": "máximo"}
 
 
@@ -61,12 +77,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     source.add_argument("--camera", type=int, help="número de cámara, normalmente 0")
     source.add_argument("--video", type=Path, help="archivo de video")
     source.add_argument("--images", type=Path, help="carpeta con imágenes PNG o JPEG")
+    commands.add_parser("demo", help="recorre una sesión de cámara simulada, sin red")
     args = parser.parse_args(argv)
 
     if args.command == "serve":
         return _serve(args.port)
     if args.command == "watch":
         return _watch(args)
+    if args.command == "demo":
+        return _demo()
     return _check(args)
 
 
@@ -117,8 +136,64 @@ def _watch(args: argparse.Namespace) -> int:
     return 0
 
 
-def _check(args: argparse.Namespace) -> int:
+def _demo() -> int:
+    try:
+        from hardwareguard.adapters.demo import simulated_session
+    except ModuleNotFoundError as error:
+        print(f"Falta {error.name}. Instala la cámara con: uv sync --extra camera", file=sys.stderr)
+        return EXIT_INVALID_INPUT
+    from hardwareguard.application.budget import BudgetLimits, BudgetUnit
+    from hardwareguard.application.proposal import compare, confirm
+    from hardwareguard.application.session import ConsumptionMode, SessionStatus
+    from hardwareguard.application.vision import Framing, Rect, SanitizationError
 
+    print("Simulación: imágenes y respuestas preparadas. Acepta todo y supone una fuente de 5 V.\n")
+    circuit = Circuit((), ())
+    limits = BudgetLimits(BudgetUnit.TOKENS, session=5000, month=5000)
+    with tempfile.TemporaryDirectory(prefix="hardwareguard-") as folder:
+        bench, session = simulated_session(Path(folder), ConsumptionMode.CONTINUOUS, limits)
+        framing = Framing(Rect(0, 0, *bench.size))
+        try:
+            image = session.preview(bench.current, framing)
+        except SanitizationError as error:
+            print(f"No se puede preparar la imagen: {error}. ¿Está instalado?", file=sys.stderr)
+            return EXIT_INVALID_INPUT
+        print(f"Encuadre autorizado; textos tapados: {image.masked_words}")
+        session.authorize(bench.current, framing)
+        for number in range(1, bench.total + 1):
+            status = session.step(bench.current, circuit)
+            print(f"\nImagen {number}, {bench.description}: {_STATUSES[status.value]}")
+            if status is SessionStatus.REVIEWED and session.pending is not None:
+                changes = compare(session.pending, circuit)
+                print(*(f"  - {change.description}" for change in changes), sep="\n")
+                accepted = {change.id for change in changes}
+                circuit = confirm(session.pending, circuit, accepted=accepted, rejected=set())
+                circuit = _with_supply_voltage(circuit, 5.0)
+                session.resolve_pending()
+                verdict = review_circuit(circuit, load_catalog()).assessment.verdict
+                print(f"  Resultado de las reglas: {_VERDICTS[verdict]}")
+            bench.advance()
+        print(f"\nGasto simulado: {session.spending.session.tokens} de {limits.session} tokens")
+    return 0
+
+
+def _with_supply_voltage(circuit: Circuit, volts: float) -> Circuit:
+    return replace(
+        circuit,
+        components=tuple(
+            replace(
+                component,
+                pins=tuple(
+                    replace(pin, voltage_v=volts) if pin.role is PinRole.SOURCE else pin
+                    for pin in component.pins
+                ),
+            )
+            for component in circuit.components
+        ),
+    )
+
+
+def _check(args: argparse.Namespace) -> int:
     try:
         with args.circuit.open("rb") as file:
             circuit = parse_circuit(file.read(MAX_INPUT_BYTES + 1))

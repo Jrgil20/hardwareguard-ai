@@ -33,6 +33,7 @@ def reviewed_detector() -> OpenCvChangeDetector:
     detector.observe(Frame(0, board()))
     detector.observe(Frame(1, board()))
     detector.mark_reviewed(Frame(1, board()))
+    detector.mark_framed(Frame(1, board()))
     return detector
 
 

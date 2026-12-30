@@ -1,15 +1,14 @@
 # Estado
 
-**Actualizado el 2026-12-30. Etapa 1 implementada; pendiente de fusionar.**
+**Actualizado el 2026-12-30. Terminado el alcance de la fase actual: diseño, código sin conexión y guías.**
 
-Fase actual: diseño, código sin conexión y guías. El proyecto no se terminará ahora y no se conectará a ninguna API.
-
-- **Disponible:** `hardwareguard check`, con el formato JSON del circuito y las reglas HG001, HG002 y HG003.
-- **Siguiente paso:** etapa 2, límites de ESP32-WROOM-32 y ATmega2560 con cita a sus datasheets oficiales. Ver el [plan de implementación](docs/implementacion.md).
-- **No hace falta todavía:** cámara, GPU, API ni gasto en modelos.
-- **Aplazado:** elección del proveedor de visión, ajuste de la detección de cambios con una cámara real y costo por revisión.
+- **Disponible:** revisión con HG001, HG002 y HG003; catálogo citado; interfaz web; detección de cambios; presupuesto; sanitización; y sesión de visión simulada.
+- **Sin probar:** cámara física, API de visión y LiteLLM. Las respuestas simuladas no miden si un modelo interpreta bien una foto.
+- **Aplazado:** elegir el proveedor, ajustar los umbrales de la cámara, comparar modelos con fotos anotadas, medir el costo por revisión y toda la etapa 6.
+- **Para retomarlo:** ajusta `watch` con una webcam y sigue la [guía 4](docs/guias/04-conectar-una-api-de-vision.md).
 
 ## Historial
 
+- **2026-12-30:** etapas 1 a 5 implementadas sin conexión.
 - **2026-12-30:** rediseño sin DGX Spark, con núcleo determinista, visión por API y cámara conectada. Ver [`DECISIONES.md`](DECISIONES.md).
 - **2026-12-03:** se planteó como PoC reducido, posterior al proyecto principal del curso.

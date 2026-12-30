@@ -160,6 +160,10 @@ export function load(data) {
 
 export const currentCircuit = () => structuredClone(circuit);
 
+export const missingVoltages = () => circuit.components.flatMap((component) => component.pins
+  .filter((pin) => pin.role === "source" && pin.voltage_v === undefined)
+  .map((pin) => `${component.id}.${pin.id}`));
+
 function findingCard(finding, guidance) {
   const card = el("article", { className: "finding" },
     el("span", { className: `tag ${finding.outcome}`, textContent: `${VERDICTS[finding.outcome]} · gravedad ${SEVERITIES[finding.severity]}` }),
@@ -214,6 +218,11 @@ export async function api(path, body) {
 }
 
 export async function review() {
+  const missing = missingVoltages();
+  if (missing.length) {
+    notify(`Escribe la tensión de ${missing.join(", ")} para poder revisar.`);
+    return;
+  }
   const sent = revision;
   $("review").disabled = true;
   try {

@@ -16,9 +16,10 @@ Define cómo construir las primeras etapas. Las razones están en [`DECISIONES.m
 | Interfaz gráfica | Web local, solo en `127.0.0.1` | 3 |
 | Historial y presupuesto | SQLite | 4 |
 | Cámara y detección de cambios | OpenCV con una webcam USB fija | 4 |
-| Proxy de modelos | LiteLLM, fijado por hash | 5 |
+| Lectura de texto para sanitizar | Tesseract, en local | 5 |
+| Proxy de modelos | LiteLLM, fijado por hash; aplazado | 5 |
 
-Cada dependencia se añade en su etapa, no antes.
+Cada dependencia se añade en su etapa, no antes. La web y la cámara son extras opcionales: `check` solo necesita Pydantic.
 
 ## Estructura
 
@@ -193,7 +194,7 @@ La seguridad se revisa en todas las etapas. Las demás áreas solo se aplican cu
 
 ## Alcance de la fase actual
 
-Diseño, código sin conexión y guías, según D23.
+Diseño, código sin conexión y guías, según D23. Todo lo de la columna central está hecho.
 
 | Etapa | En esta fase | Aplazado |
 | --- | --- | --- |
@@ -210,10 +211,26 @@ Cada guía se escribe junto con el código que explica:
 - [x] [Describir un circuito en JSON e interpretar el informe](guias/01-circuito-e-informe.md).
 - [x] [Añadir una regla eléctrica con sus pruebas](guias/02-agregar-una-regla.md).
 - [x] [Añadir un componente al catálogo con su cita](guias/03-agregar-un-componente.md).
-- [ ] Conectar una API de visión de forma segura (etapa 5), marcada como no probada.
+- [x] [Conectar una API de visión de forma segura](guias/04-conectar-una-api-de-vision.md), sin probar.
+
+## Sesión de cámara
+
+| Consumo | Cuándo se revisa |
+| --- | --- |
+| Manual | Cuando la persona lo pide |
+| Por etapas | Cuando la persona indica que terminó una etapa |
+| Continuo | Tras cada cambio, con la imagen quieta y enfocada |
+
+Los dos primeros funcionan igual por dentro; cambia la indicación en pantalla. En todos se exige encuadre autorizado, imagen sanitizada, presupuesto y registro del envío. El orden y los fallos están en la [guía 4](guias/04-conectar-una-api-de-vision.md#qué-ya-está-resuelto).
+
+La propuesta no admite tensiones, límites ni modos de GPIO: los escribe la persona. Cada diferencia con el circuito confirmado debe aceptarse o rechazarse. Un pin que la cámara no ve no se considera desconectado.
+
+Riesgos conocidos:
+
+- un modelo puede cambiar los identificadores entre revisiones y mostrar cambios que no existen;
+- los umbrales de movimiento, enfoque y encuadre solo se probaron con imágenes sintéticas;
+- la sanitización puede omitir texto y no detecta caras.
 
 ## Etapas siguientes
-
-La **etapa 4** debe probar, con una API simulada, que nunca se hace una llamada sin presupuesto. El tope inicial es cero.
 
 Cuando se retome la conexión real, la **etapa 5** empieza con fotos anotadas. El proveedor de visión se elige por conexiones correctas, conexiones inventadas, costo, tiempo y política de datos.

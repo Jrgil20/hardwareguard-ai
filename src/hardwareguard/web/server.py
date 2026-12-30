@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+import tempfile
 from importlib.resources import files
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import uvicorn
 from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, Response
 from starlette.routing import Mount, Route
@@ -19,6 +22,9 @@ from hardwareguard.application.review import review_circuit
 from hardwareguard.catalog import load_catalog
 from hardwareguard.contracts.circuit import MAX_INPUT_BYTES, InvalidCircuitError, parse_circuit
 from hardwareguard.contracts.report import PresentationOutput
+
+if TYPE_CHECKING:
+    from hardwareguard.web.session import SessionPanel
 
 HOST = "127.0.0.1"
 _STATIC = Path(__file__).parent / "static"
@@ -135,13 +141,44 @@ async def review(request: Request) -> Response:
     return JSONResponse(PresentationOutput.from_presentation(presentation).model_dump(mode="json"))
 
 
-def create_app(port: int) -> ASGIApp:
+def session_routes(panel: SessionPanel) -> list[Route]:
+    from hardwareguard.web.session import SessionError
+
+    async def frame(request: Request) -> Response:
+        try:
+            return Response(await run_in_threadpool(panel.frame), media_type="image/jpeg")
+        except SessionError as reason:
+            return error(str(reason), 409)
+
+    async def action(request: Request) -> Response:
+        name = request.path_params["action"]
+        if name not in panel.actions:
+            return error("acción desconocida", 404)
+        try:
+            # El OCR tarda: en otro hilo no bloquea el resto de la página.
+            return JSONResponse(
+                await run_in_threadpool(panel.handle, name, await read_body(request))
+            )
+        except BodyTooLargeError:
+            return error("la petición es demasiado grande", 413)
+        except SessionError as reason:
+            return error(str(reason), 422)
+
+    return [
+        Route("/api/session/frame", frame),
+        Route("/api/session/{action}", action, methods=["POST"]),
+    ]
+
+
+def create_app(port: int, panel: SessionPanel | None = None) -> ASGIApp:
+    """Sin ``panel`` no hay sesión de cámara, pero la revisión manual funciona."""
     app = Starlette(
         routes=[
             Route("/", index),
             Route("/api/catalog", catalog),
             Route("/api/examples", examples),
             Route("/api/review", review, methods=["POST"]),
+            *(session_routes(panel) if panel else []),
             Mount("/static", StaticFiles(directory=_STATIC)),
         ]
     )
@@ -150,4 +187,12 @@ def create_app(port: int) -> ASGIApp:
 
 def serve(port: int) -> None:
     print(f"HardwareGuard: http://{HOST}:{port}  (Ctrl+C para salir)")
-    uvicorn.run(create_app(port), host=HOST, port=port, log_level="warning")
+    with tempfile.TemporaryDirectory(prefix="hardwareguard-") as folder:
+        try:
+            from hardwareguard.web.session import SessionPanel
+
+            panel = SessionPanel(Path(folder))
+        except ModuleNotFoundError as missing:
+            print(f"Sin sesión de cámara: falta {missing.name} (uv sync --all-extras)")
+            panel = None
+        uvicorn.run(create_app(port, panel), host=HOST, port=port, log_level="warning")

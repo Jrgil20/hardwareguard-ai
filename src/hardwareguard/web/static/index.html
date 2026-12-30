@@ -20,6 +20,72 @@
     </label>
   </header>
   <main>
+    <section id="camera" class="wide" aria-labelledby="camera-title">
+      <div class="bar">
+        <h2 id="camera-title">Cámara simulada</h2>
+        <button type="button" id="start">Empezar simulación</button>
+      </div>
+      <p class="hint">Imágenes y respuestas preparadas, sin conexión ni gasto real. Al empezar se vacía el circuito. Con topes en 0 no se envía nada.</p>
+      <form id="settings" class="bar">
+        <label>Consumo
+          <select id="mode">
+            <option value="manual">Manual</option>
+            <option value="staged">Por etapas</option>
+            <option value="continuous">Continuo</option>
+          </select>
+        </label>
+        <label>Medir en
+          <select id="unit">
+            <option value="tokens">Tokens</option>
+            <option value="micro_usd">Dólares</option>
+          </select>
+        </label>
+        <label>Tope por sesión <input id="session-limit" type="number" min="0" step="1" value="0" required></label>
+        <label>Tope por mes <input id="month-limit" type="number" min="0" step="1" value="0" required></label>
+      </form>
+      <div id="session" class="session" hidden>
+        <div class="stack">
+          <div class="viewer">
+            <img id="frame" alt="">
+            <svg id="boxes" aria-hidden="true"></svg>
+          </div>
+          <div class="bar">
+            <button type="button" id="next">Siguiente imagen</button>
+            <button type="button" id="request">Revisar</button>
+          </div>
+        </div>
+        <div class="stack">
+          <p id="camera-message" class="message" role="status"></p>
+          <p id="changed" class="stale" hidden>El montaje cambió desde la última revisión.</p>
+          <dl id="facts"></dl>
+          <div id="consent" class="stack box">
+            <h3>Qué se puede enviar</h3>
+            <p class="hint">Dibuja sobre la imagen. Si no marcas una zona, se usa completa.</p>
+            <div class="bar">
+              <label>Dibujar
+                <select id="tool">
+                  <option value="roi">Zona que se envía</option>
+                  <option value="mask">Parte que se tapa</option>
+                </select>
+              </label>
+              <button type="button" id="clear">Borrar marcas</button>
+              <button type="button" id="make-preview">Ver lo que se enviaría</button>
+            </div>
+            <div id="preview" class="stack" hidden>
+              <img id="preview-image" alt="Imagen sanitizada que se enviaría">
+              <p id="preview-text"></p>
+              <button type="button" id="authorize" class="primary">Autorizar este encuadre</button>
+            </div>
+          </div>
+          <form id="changes" class="stack box" hidden>
+            <h3>Cambios propuestos</h3>
+            <p id="uncertain" class="hint"></p>
+            <div id="change-list" class="stack"></div>
+            <button id="confirm" class="primary">Aplicar mis respuestas</button>
+          </form>
+        </div>
+      </div>
+    </section>
     <section aria-labelledby="circuit-title">
       <div class="bar">
         <h2 id="circuit-title">Circuito</h2>
@@ -55,5 +121,6 @@
     </section>
   </main>
   <script type="module" src="/static/app.js"></script>
+  <script type="module" src="/static/camera.js"></script>
 </body>
 </html>

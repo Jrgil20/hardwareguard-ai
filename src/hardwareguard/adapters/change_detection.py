@@ -29,6 +29,7 @@ class OpenCvChangeDetector:
     def __init__(self, settings: DetectorSettings | None = None) -> None:
         self._settings = settings or DetectorSettings()
         self._reference: Image | None = None
+        self._framing: Image | None = None
         self._previous: Image | None = None
         self._still = 0
 
@@ -46,11 +47,15 @@ class OpenCvChangeDetector:
             changed=difference > settings.changed_area,
             stable=self._still >= settings.stable_frames,
             sharp=float(cv2.Laplacian(gray, cv2.CV_64F).var()) >= settings.min_sharpness,
-            reframed=self._reference is not None and difference > settings.reframed_area,
+            reframed=self._framing is not None
+            and self._difference(smooth, self._framing) > settings.reframed_area,
         )
 
     def mark_reviewed(self, frame: Frame) -> None:
         self._reference = _smooth(self._gray(frame.pixels))
+
+    def mark_framed(self, frame: Frame) -> None:
+        self._framing = _smooth(self._gray(frame.pixels))
 
     def _gray(self, image: Image) -> Image:
         gray = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)

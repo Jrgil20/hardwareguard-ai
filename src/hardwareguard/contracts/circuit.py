@@ -133,3 +133,38 @@ def _reject_repeated_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
             raise ValueError(f"clave repetida: {key}")
         result[key] = value
     return result
+
+
+def dump_circuit(circuit: Circuit) -> dict[str, object]:
+    """Circuito en el formato de entrada. Omite los datos desconocidos.
+
+    Una fuente recién propuesta por la visión no tiene tensión: el resultado no
+    será válido hasta que la persona la escriba.
+    """
+    return {
+        "schema_version": 1,
+        "components": [
+            _without_none(
+                id=c.id,
+                kind=c.kind.value,
+                part=c.part,
+                resistance_ohm=c.resistance_ohm,
+                pins=[
+                    _without_none(
+                        id=p.ref.partition(".")[2],
+                        role=p.role.value,
+                        voltage_v=p.voltage_v,
+                        max_voltage_v=p.max_voltage_v,
+                        mode=p.mode.value if p.role is PinRole.GPIO else None,
+                    )
+                    for p in c.pins
+                ],
+            )
+            for c in circuit.components
+        ],
+        "nets": [{"id": n.id, "pins": list(n.pin_refs)} for n in circuit.nets],
+    }
+
+
+def _without_none(**values: object) -> dict[str, object]:
+    return {key: value for key, value in values.items() if value is not None}

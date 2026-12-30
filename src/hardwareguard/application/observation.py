@@ -39,3 +39,6 @@ class ChangeDetector(Protocol):
 
     def mark_reviewed(self, frame: Frame) -> None:
         """Toma esta imagen como referencia para los próximos cambios."""
+
+    def mark_framed(self, frame: Frame) -> None:
+        """Toma esta imagen como el encuadre autorizado."""
