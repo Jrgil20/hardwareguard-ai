@@ -9,11 +9,6 @@
 </a>
 
 <p align="center"><a href="https://jrgil20.github.io/hardwareguard-ai/">Documentación</a> · <a href="#formas-de-usarlo">Formas de usarlo</a> · <a href="#límites">Límites</a></p>
-
-<picture>
-  <source media="(max-width: 600px)" srcset="./assets/readme/flow-mobile.svg" />
-  <img src="./assets/readme/flow.svg" width="100%" alt="Imagen → Conexiones → Tu revisión → Veredicto" />
-</picture>
 <!-- animated-readme:end -->
 
 Asistente open source que revisa circuitos de baja tensión mientras los armas, con tu cámara, una foto o tu agente de código. Señala errores eléctricos y justifica cada hallazgo con una regla y, cuando corresponde, con el datasheet del componente.
@@ -90,6 +85,13 @@ También hay `demo` (simulación en la terminal), `cameras` (busca cámaras y mi
 - **Propone cambios en el circuito** a partir de una imagen, para que los confirmes.
 
 ## Cómo funciona
+
+<!-- animated-readme:start flow -->
+<picture>
+  <source media="(max-width: 600px)" srcset="./assets/readme/flow-mobile.svg" />
+  <img src="./assets/readme/flow.svg" width="100%" alt="Imagen → Conexiones → Tu revisión → Veredicto" />
+</picture>
+<!-- animated-readme:end flow -->
 
 1. El video se procesa en tu equipo y no se envía.
 2. Cuando toca revisar, sale una sola imagen, ya sanitizada, hacia la API de visión.
