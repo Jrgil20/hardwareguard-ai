@@ -22,6 +22,9 @@
     "hero",
     "flow"
   ],
+  "places": {
+    "flow": "Cómo funciona"
+  },
   "flow": [
     {
       "title": "Imagen",
