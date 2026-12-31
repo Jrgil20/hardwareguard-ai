@@ -1,0 +1,73 @@
+{
+  "repo": "Jrgil20/hardwareguard-ai",
+  "lang": "es",
+  "accent": "cyan",
+  "motif": "blueprint",
+  "title": "HardwareGuard AI",
+  "tagline": {
+    "text": "Revisa circuitos de baja tensión mientras los armas, con tu cámara, una foto o tu agente de código.",
+    "evidence": {
+      "file": "README.md",
+      "quote": "Asistente open source que revisa circuitos de baja tensión mientras los armas, con tu cámara, una foto o tu agente de código."
+    }
+  },
+  "badge": {
+    "text": "Prototipo de código abierto",
+    "evidence": {
+      "file": "README.md",
+      "quote": "> **Estado: prototipo.**"
+    }
+  },
+  "scenes": [
+    "hero",
+    "flow"
+  ],
+  "flow": [
+    {
+      "title": "Imagen",
+      "detail": "Sale una sola, ya sanitizada",
+      "evidence": {
+        "file": "README.md",
+        "quote": "sale una sola imagen, ya sanitizada, hacia la API de visión"
+      }
+    },
+    {
+      "title": "Conexiones",
+      "detail": "La API las propone",
+      "evidence": {
+        "file": "README.md",
+        "quote": "La API propone conexiones."
+      }
+    },
+    {
+      "title": "Tu revisión",
+      "detail": "Las confirmas o las corriges",
+      "evidence": {
+        "file": "README.md",
+        "quote": "Tú las confirmas o corriges."
+      }
+    },
+    {
+      "title": "Veredicto",
+      "detail": "Reglas deterministas, no un modelo",
+      "evidence": {
+        "file": "README.md",
+        "quote": "El veredicto lo dan reglas deterministas, nunca un modelo."
+      }
+    }
+  ],
+  "links": [
+    {
+      "text": "Documentación",
+      "url": "https://jrgil20.github.io/hardwareguard-ai/"
+    },
+    {
+      "text": "Formas de usarlo",
+      "url": "#formas-de-usarlo"
+    },
+    {
+      "text": "Límites",
+      "url": "#límites"
+    }
+  ]
+}
